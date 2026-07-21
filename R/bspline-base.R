@@ -1,11 +1,9 @@
 # Omega, Bspline_base, Bspline_deriv
 
-
-
 #' Omega function for De Boor recursion
 #'
 #' Computes the affine element used in the recursive De Boor algorithm
-#' for B-spline construction. for a given extended knots partition s(1),..
+#' for B-spline construction. for a given extended knot partition s(1),..
 #' Omega(j,l)(x)=(s(j-x))/(s(j+l-1)-s(j)\), with l: order of the spline
 #'
 #' @param s Extended knot vector
@@ -14,7 +12,7 @@
 #' @return (Side function) A Vector of coefficients [alpha, beta] representing (alpha*t + beta)
 #' @keywords internal
 
-Omega<-function(s,j,o)#t: knots in the base t-t[j]
+Omega<-function(s,j,o)#t: knot in the base t-t[j]
 
 {
   if(s[j]==s[j+o-1]){w<-c(0,0)}
@@ -31,7 +29,7 @@ Omega<-function(s,j,o)#t: knots in the base t-t[j]
 #' on each interval. Polynomials are expressed in the canonical basis
 #' Uses De Boor's recursion formula.
 #' @param sn Extended knot vector (including endpoint repetitions)
-#' This means if t0..tkn it the set of knots
+#' This means if t0..tkn it the set of knot
 #' then sn should be given as a vector with  "degree" times t_0 and t_kn at the begining
 #'  and the ends.  its length is number of intervals+1+2*degree.
 #' @param degree B-spline degree (default = 3 for cubic)
@@ -43,8 +41,8 @@ Omega<-function(s,j,o)#t: knots in the base t-t[j]
 #'   convention on the local bases (t-s_nu)^l, l=3..1
 #'   base[j,,] is a matrix of piecewise polynomial function compatible with the pp-form.}
 #'   \item{base0}{Coefficients in canonical basis (centered at 0) (1, t, t^2, t^3) centered at the interval origin.}
-#'   \item{knots}{Extended knot vector}
-#'   \item{int_knots}{Internal knots (effective partition including ends)}
+#'   \item{ext_knot}{Extended knot vector}
+#'   \item{knot}{Effective knot partition including ends)}
 #'   \item{degree}{Spline degree}
 #'   \item{n_splines}{Number of basis functions}
 #'   \item{deriv_order}{Applied derivative order}
@@ -59,22 +57,23 @@ Omega<-function(s,j,o)#t: knots in the base t-t[j]
 #'
 #' @export
 
-Bspline_base<-function(sn,degree=3,der=0,verbose=FALSE)
+Bspline_base<-function(sn,degree=3,der=NULL,verbose=FALSE)
 {
-  tn=sn[(degree+1):(length(sn)-degree)] #effective knots partition
-  kn=length(tn)-1 # tn is the interior knots without the extended partition.
-
-  n_intervals<-kn+2*degree #Nb extended intervals
+  tn=sn[(degree+1):(length(sn)-degree)] #effective knot partition
+  kn=length(tn)-1 # tn is the list of knot without the extended partition.
+  n_ext_intervals<-kn+2*degree #Nb extended intervals
   n_splines<-kn+degree
-  B<-array(0,dim=c((degree+1),n_splines,n_intervals,(degree+1))) # B is the initial B-spline basis : piecewise constant
+  B<-array(0,dim=c((degree+1),n_splines,n_ext_intervals,(degree+1))) # B is the initial B-spline basis : piecewise constant
 
   for (i in (degree+1):(kn+degree)){B[1,i,i,degree+1]<-1}#in decreasing convention
   if (degree>0){
-    for (o in (2:(degree+1))){
+    for (o in (2:(degree+1)))#first Bspline base
+      #to be computed: order2=degree 1.
+      {
       #k : dimension of local basis=deg+1
       for (j in (1:(n_splines))) {
         #go through the elements of the basis
-        for (nu in ((degree+1):(n_intervals))) #go through the  pieces of the spline of order l
+        for (nu in ((degree+1):(n_ext_intervals))) #go through the  pieces of the spline of order l
         {
           #Bjnu<-B[(o-1),j,nu,1:(o-1)] #inc. convention
           Bjnu<-reduce_pol(B[(o-1),j,nu,(degree+1-(o-1)):(degree+1)])#dec. convention
@@ -107,7 +106,7 @@ Bspline_base<-function(sn,degree=3,der=0,verbose=FALSE)
   Bn=array(0,dim=dim(B))
   for (o in 1:(degree+1)){
     for (j in 1:n_splines)
-    {for (nu in 1:n_intervals)
+    {for (nu in 1:n_ext_intervals)
     {
       Bn[o,j,nu,]<-change_polynomial_base_taylor(B[o,j,nu,],0,sn[nu])
     }}}
@@ -118,11 +117,12 @@ Bspline_base<-function(sn,degree=3,der=0,verbose=FALSE)
   Base0=round(Base0,10)
   BaseL=round(BaseL,10)
 
-  if (der!=0){
+  if ( !is.null(der) ){
     Base0=Bspline_deriv(Base0,der = der)
     BaseL=Bspline_deriv(BaseL,der=der)
-  }
-  return(list(base =BaseL ,base0=Base0, knots = sn, int_knots=tn, degree = degree, n_splines = (n_splines),deriv_order=der ) )
+  } else{deriv_order<-0}
+
+  return(list(base =BaseL ,base0=Base0, ext_knot = sn, knot=tn, degree = degree, n_splines = (n_splines), deriv_order=der ) )
   #  return (B)
 }
 
@@ -141,14 +141,15 @@ Bspline_base<-function(sn,degree=3,der=0,verbose=FALSE)
 
 Bspline_deriv<-function(bspline,der=2,verbose=FALSE){
   #computes the derivative fo a Bspline basis
+  if (is.null(der)){der<-0}
   Bn=bspline$base
   B0=bspline$base0
   n_splines=bspline$n_splines
-  knots=bspline$knots
+  ext_knot=bspline$ext_knot
 
   degree=bspline$degree
   degree_der=max(degree-der,0)
-  NS=length(knots)-1 #Nb extended intervals
+  NS=length(ext_knot)-1 #Nb extended intervals
   Bn_der=array(dim=c(n_splines,NS,max((degree_der+1),1) ),0)
 
   B0_der=array(dim=dim(Bn_der),0)
@@ -165,5 +166,5 @@ Bspline_deriv<-function(bspline,der=2,verbose=FALSE){
     }
   }
 
-  return(list(base =Bn_der, base0=B0_der, knots = knots, int_knots=bspline$int_knots, degree = degree_der, n_splines = (n_splines) ) )
+  return(list(base =Bn_der, base0=B0_der, ext_knot = ext_knot, knot=bspline$knot, degree = degree_der, n_splines = (n_splines) ) )
 }

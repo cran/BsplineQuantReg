@@ -1,47 +1,50 @@
-citHeader("To cite the ConstrainedQuantileSplines package in publications, please use:")
+# inst/CITATION
 
+citHeader("To cite the BsplineQuantReg package in publications, please use:")
 
-bibentry(
-  bibtype = "Manual",
-  title = "R code for Quantile Regression with Bspline under Shape Constraints",
-  author = c(person("Alexandre"," Abbes")),
-  year = "2026",
-  note = "R package version 0.1.0",
-  url = "https://github.com/alexandreabbes/BsplineQuantReg",
-  textVersion = paste(
-    "Abbes, A. (2026).",
-    "BsplineQuantReg: Quantile Regression with Shape Constraints (R package version 0.1.0).",
-    "https://github.com/alexandreabbes/BsplineQuantReg")
-  )
-
-
+# 1. Main article
 bibentry(
   bibtype = "Article",
-  journal="zenodo",
-  title = "Quantile regression with cubic polynomial splines under shape constraints with applications",
-  author = c(person("Alexandre"," Abbes")),
-  year = "2025",
+  title = "Quantile Regression with Cubic Polynomial Splines under Shape Constraints with Applications",
+  author = c(person(given = "Alexandre", family = "Abbes")),
+  year = "2026",
+  journal = "Zenodo",
   doi = "10.5281/zenodo.17427913",
   url = "https://doi.org/10.5281/zenodo.17427913",
   textVersion = paste(
-    "Abbes, A. (2025).",
-    "Quantile regression with cubic polynomial splines under shape constraints with applications",
+    "Abbes, A. (2026).",
+    "Quantile Regression with Cubic Polynomial Splines under Shape Constraints with Applications.",
     "Zenodo. doi:10.5281/zenodo.17427913"
   )
 )
 
-
+# 2. Python package
 bibentry(
   bibtype = "Manual",
-  title = "Python code for quantile regression with polynomial splines under shape constraints.",
-  author = c(person("Alexandre"," Abbes")),
+  title = "BsplineQuantRegpy: Python Implementation",
+  author = c(person(given = "Alexandre", family = "Abbes")),
   year = "2026",
-  note = "Python version code of the R package BsplineQuantReg, with nice tk interface, and multiple constraints",
-  url = "https://github.com/alexandreabbes/Constrained-Quantile-Regression-with-cubic-splines",
+  note = "Python package with Tkinter interface, spline degrees 1 to 4, constraints of order 1 to 3",
+  url = "https://pypi.org/project/BsplineQuantRegpy/",
   textVersion = paste(
     "Abbes, A. (2026).",
-    "Python code for quantile regression with polynomial splines under shape constraints, with degree 1 to 4",
-    "(Python code draft version).",
-    "https://github.com/alexandreabbes/Constrained-Quantile-Regression-with-cubic-splines"
+    "BsplineQuantRegpy: Python Implementation.",
+    "https://pypi.org/project/BsplineQuantRegpy/"
+  )
+)
+
+# 3. R package (CRAN)
+bibentry(
+  bibtype = "Manual",
+  title = "BsplineQuantReg: Constrained Quantile Regression with B-Splines (Degrees 1 to 4)",
+  author = c(person(given = "Alexandre", family = "Abbes")),
+  year = "2026",
+  note = "R package version 0.2.0",
+  url = "https://cran.r-project.org/package=BsplineQuantReg",
+  textVersion = paste(
+    "Abbes, A. (2026).",
+    "BsplineQuantReg: Constrained Quantile Regression with B-Splines",
+    "(R package version 0.2.0).",
+    "https://cran.r-project.org/package=BsplineQuantReg"
   )
 )

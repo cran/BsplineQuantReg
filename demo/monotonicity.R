@@ -7,6 +7,9 @@ library(BsplineQuantReg)
 
 oldpar <- par(mfrow = c(2,2))
 
+
+if (!exists("degree")){degree=3}
+
 # Generate data
 #set.seed(42)
 n_points <- 50
@@ -20,18 +23,18 @@ kn <- 10
 knots <- quantile(xtab, probs = seq(0, 1, length.out = kn + 1))
 
 # Unconstrained fit
-fit_uncon <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.5,
+fit_uncon <- quantile_spline(degree=degree,xtab, ytab, knots, tau = 0.5,
                                     monot = 0, convcons = 0)
 
 # Increasing constraint
-fit_inc2 <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.5,
+fit_inc2 <- quantile_spline(degree=degree,xtab, ytab, knots, tau = 0.5,
                                   monot = 1, convcons = 0)
-fit_inc1 <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.1,
+fit_inc1 <- quantile_spline(degree=degree,xtab, ytab, knots, tau = 0.1,
                                    monot = 1, convcons = 0)
-fit_inc3 <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.9,
+fit_inc3 <- quantile_spline(degree=degree,xtab, ytab, knots, tau = 0.9,
                                    monot = 1, convcons = 0)
 # Decreasing constraint
-fit_dec <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.5,
+fit_dec <- quantile_spline(degree=degree,xtab, ytab, knots, tau = 0.5,
                                   monot = -1, convcons = 0)
 
 # Plot results
@@ -42,7 +45,9 @@ y_inc3 <- spline_eval(fit_inc3, x_eval)
 y_inc1 <- spline_eval(fit_inc1, x_eval)
 y_dec <- spline_eval(fit_dec, x_eval)
 
-par(mfrow = c(2, 2))
+# Ajouter un espace en haut de la page pour le titre
+par(mfrow = c(2, 2), mar = c(4, 4, 4, 2), oma = c(0, 0, 2, 0))
+
 plot(xtab, ytab, pch = 16,  col = "black", main = "Data")
 plot(xtab, ytab, pch = 16,  col = "black", main = "Unconstrained")
 lines(x_eval, y_uncon, col = "red", lwd = 2)
@@ -56,6 +61,10 @@ legend("topleft", legend = c(paste("tau =", c(0.1,0.5,0.9))),
 
 plot(xtab, ytab, pch = 16,  col = "black", main = "Decreasing")
 lines(x_eval, y_dec, col = "green", lwd = 2)
+
+# Ajouter le titre global
+mtext(paste("Monotonicity Regression Tests - Degree", degree),
+      side = 3, line = 0.5, outer = TRUE, cex = 1.2, font = 2)
 
 
 par(oldpar)

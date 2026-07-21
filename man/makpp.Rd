@@ -4,17 +4,17 @@
 \alias{makpp}
 \title{Build a piecewise polynomial (PP) form}
 \usage{
-makpp(coef, tn)
+makpp(coeff, tn)
 }
 \arguments{
-\item{coef}{Coefficient matrix (kn x (degree+1))}
+\item{coeff}{Coefficient matrix (kn x (degree+1))}
 
 \item{tn}{Knot vector of length kn+1}
 }
 \value{
-List with components \code{coefficients} and \code{knots}
+List with components \code{coefficients} and \code{knot}
 }
 \description{
-Creates a PP structure from polynomial coefficients and knots.
+Creates a PP structure from polynomial coefficients and knot.
 }
 \keyword{internal}

@@ -19,6 +19,8 @@ cat("==============================================\n")
 cat("Demo: Comprehensive Quantile Regression Tests\n")
 cat("==============================================\n\n")
 
+if (!exists("degree")){degree=3}
+
 # Generate synthetic data
 #set.seed(42)
 n_points <- 100
@@ -52,36 +54,38 @@ cat("Fitting models...\n")
 
 # Fit 1: Unconstrained (tau = 0.9, 0.5, 0.1)
 cat("  - Unconstrained (tau = 0.9, 0.5, 0.1)")
-res_uncon1 <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.9,
-                                    monot = 0, convcons = 0, solver = "OSQP")
-res_uncon2 <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.1,
-                                    monot = 0, convcons = 0, solver = "OSQP")
-res_uncon3 <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.5,
-                                    monot = 0, convcons = 0, solver = "OSQP")
+res_uncon1 <- quantile_spline(xtab, ytab, knots, tau = 0.9,
+                                    monot = 0, convcons = 0,degree=degree, solver = "OSQP")
+res_uncon2 <- quantile_spline(xtab, ytab, knots, tau = 0.1,
+                                    monot = 0, convcons = 0,degree=degree, solver = "OSQP")
+res_uncon3 <- quantile_spline(xtab, ytab, knots, tau = 0.5,
+                                    monot = 0, convcons = 0,degree=degree, solver = "OSQP")
 
 cat(" done\n")
 
 # Fit 2: Partial increasing (tau = 0.5)
 cat("  - Partial increasing (tau = 0.5, 0.1, intervals 1-7)...")
-res_croissant1 <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.5,
+res_croissant1 <- quantile_spline(xtab, ytab, knots, tau = 0.5,
                                         monot = monot_partial, convcons = 0,
-                                        solver = "OSQP")
-res_croissant2 <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.1,
-                                         monot = monot_partial, convcons = 0,
+                                  degree=degree,solver = "OSQP")
+res_croissant2 <- quantile_spline(xtab, ytab, knots, tau = 0.1,
+                                         monot = monot_partial,degree=degree, convcons = 0,
                                          solver = "OSQP")
 cat(" done\n")
 
 # Fit 3: Full decreasing (tau = 0.5)
 cat("  - Full decreasing (tau = 0.5)...")
-res_decroissant <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.5,
+res_decroissant <- quantile_spline(xtab, ytab, knots, tau = 0.5,
                                           monot = -1, convcons = 0,
+                                   degree=degree,
                                           solver = "OSQP")
 cat(" done\n")
 
 # Fit 4: Convexity constraint (tau = 0.5)
 cat("  - Convexity constraint (tau = 0.5)...")
-res_convexe <- SplineConstQuantRegBs3(xtab, ytab, knots, tau = 0.5,
+res_convexe <- quantile_spline(xtab, ytab, knots, tau = 0.5,
                                       monot = 0, convcons = 1,
+                               degree=degree,
                                       solver = "OSQP")
 cat(" done\n\n")
 
@@ -112,7 +116,9 @@ cat(sprintf("  Full decreasing:    max derivative = %.4f (should be <= 0)\n",
 cat("\n")
 
 # Create plots
-par(mfrow = c(2, 2), mar = c(4, 4, 4, 2))
+
+# Ajouter un espace en haut de la page pour le titre
+par(mfrow = c(2, 2), mar = c(4, 4, 4, 2), oma = c(0, 0, 2, 0))
 
 # Plot 1: Partial increasing constraint
 plot(xtab, ytab, pch = 16,  col = "black",
@@ -152,6 +158,12 @@ lines(x_eval, y_uncon2, col = "red", lwd = 2)
 lines(x_eval, y_uncon3, col = "red", lwd = 2)
 abline(v = knots, col = "blue", lty = 2, lwd = 0.5)
 grid()
+
+
+# Ajouter le titre global
+mtext(paste("Comprehensive Quantile Regression Tests - Degree", degree),
+      side = 3, line = 0.5, outer = TRUE, cex = 1.2, font = 2)
+
 
 cat("==============================================\n")
 cat("Demo completed. Check the plots for comparison.\n")

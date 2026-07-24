@@ -17,10 +17,11 @@ bspline_to_deriv_coeffs_cubic(tn, degree = 3, x_values = 0, verbose = FALSE)
 \item{verbose}{boolean FALSE (default) or TRUE.}
 }
 \value{
-A list containing:
+A list containing (kn: Nb intervals, N=kn+3: Nb basis functions):
   \item{d0}{Design matrix (if x_values provided)}
-  \item{d1}{First derivative coefficients [a3, a2, a1] for each interval}
-  \item{d2}{Second derivative values at knot}
+  \item{d1}{First derivative coefficients [a3, a2, a1] for each interval: (kn x N x 3) array}
+  \item{d2}{Second derivative values at knot: ((kn+1) x N) matrix}
+  \item{d3}{Third derivative values at knots: (kn x N) matrix}
 }
 \description{
 normalized first and second derivative coefficients on each interval.

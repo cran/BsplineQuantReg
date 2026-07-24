@@ -13,10 +13,10 @@ quantile_spline(
   monot = 0,
   convcons = 0,
   der3cons = 0,
-  solver = "CLARABEL",
+  solver = "HIGHS",
   weight = NULL,
   verbose = FALSE,
-  callable = FALSE
+  callable = TRUE
 )
 }
 \arguments{

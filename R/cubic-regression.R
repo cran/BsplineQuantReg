@@ -73,7 +73,6 @@ SplineCubicQuant<- function(xtab, ytab, knot, tau,
                                    solver = "CLARABEL", weight = NULL,
                                    verbose=FALSE)
 {
-
   if (is.null(weight)) {
     weight <- rep(1, length(xtab))
   }
@@ -88,7 +87,7 @@ SplineCubicQuant<- function(xtab, ytab, knot, tau,
   if (length(knot) == 1 && is.numeric(knot))
   {
     kn <- knot - 1
-    knot <- quantile(xtab, probs = seq(0, 1, length.out = kn + 1))
+    knot <- quantile(xtab, probs = (0:kn)/(kn))
   }
 
   kn <- length(knot) - 1
@@ -96,21 +95,17 @@ SplineCubicQuant<- function(xtab, ytab, knot, tau,
     message("knot:", knot, "\n")
   }
 
-
   if (verbose) {
   message("Monotonicity constraints (Karlin):", monot, "\n")
   }
   boundary_knot <- range(knot)
   degree=3
   N=length(knot)+3-1
-
-  int_knot=knot[2:kn]
-
   # Calcul des coefficients normalises des derivees
   deriv_spline <- bspline_to_deriv_coeffs_cubic(knot, degree = 3,x_values=xtab,verbose=verbose)
-  deriv_coeffs <-deriv_spline$d1
-  deriv_coeffs2<-deriv_spline$d2
-  deriv_coeffs3<-deriv_spline$d3
+  deriv_coeffs <-deriv_spline$d1 # kn x N x 3
+  deriv_coeffs2<-deriv_spline$d2 # (kn+1) x N
+  deriv_coeffs3<-deriv_spline$d3 # kn x N
   B<-deriv_spline$d0
   B=t(B)
   y_mean <- mean(ytab)
@@ -134,6 +129,10 @@ SplineCubicQuant<- function(xtab, ytab, knot, tau,
     if (length(monot) == 1) {
       monot <- rep(monot, kn)
     }
+    if (length(monot)<(kn)){
+      message("Not enough monotonicity constraints, completing with 0")
+      monot<-c(monot,rep(0,kn-length(convcons))) }
+
     for (i in 1:(kn)) {
       if (monot[i] != 0) {
         z_vars[[i]] <- Variable(1, name = paste0("z", i))
@@ -148,61 +147,125 @@ SplineCubicQuant<- function(xtab, ytab, knot, tau,
   }
 
   #"contraintes convexes
+
   # eliminate the null (unconstrained) case
   if (any(convcons !=0)){
     if (length(convcons) == 1) {
-      convcons <- rep(convcons, (kn+1))}
+      convcons <- rep(convcons, (kn+1) )}
+    if (length(convcons)<(kn+1)){
+      message("Not enough convexity constraints, completing with 0")
+      convcons<-c(convcons,rep(0,kn+1-length(convcons))) }
+    if (verbose){
+      message("Convexity constraints (Linear):", convcons, "\n")
+      }
     CV<-list((convcons*(deriv_coeffs2 %*% alpha))>=0)
     # Very simple, only use the sign of
     # the second derivatives at the knot.
     constraints<-c(constraints,CV)
   }
+
 #3rd derivative constraints
   if (any(der3cons!=0)){
-    if (length(der3cons)==1){der3cons<-rep(der3cons,kn)}
+    #if (dim(deriv_coeffs3)[2]!=N){
+      #prepare the values for matrix mult.      #calculation
+     # deriv_coeff3=t(deriv_coeffs3)}
+    if (length(der3cons) == 1){der3cons<-rep(der3cons,kn)}
+    if (length(der3cons) < kn ){
+      message("not enough 3rd order constraints, completing with 0")
+      der3cons=c(der3cons,rep(0,kn-length(der3cons))) }
+    if (verbose) {
+      message("3rd order derivative constraints (constant):", der3cons, "\n")}
+    for (j in 1:kn) {
+      sig <- der3cons[j]
+      if (sig != 0) {
+        # Utiliser sum() au lieu de vdot
+        d3 <- sum(deriv_coeffs3[j, ] * alpha)
+        DER3 <- apply_linear_constraint(d3, sig)
+        constraints <- c(constraints, DER3)
+        if (verbose) {
+          message("  Constraint on interval ", j, ": ", sig, " * d3 >= 0")
+        }
+      }
+    }
+    }
 
-    DER3<-list((der3cons*(deriv_coeffs3%*%alpha))>=0)
-    constraints<-c(constraints,DER3)
-  }
+  # Solve the problem
   problem <- Problem(objective, constraints)
 
   result <- NULL
+  fallback_result <- NULL
   solvers_to_try <- c(solver, "CLARABEL", "OSQP", "ECOS", "SCS")
+  solvers_to_try <- unique(solvers_to_try)  # Supprimer les doublons
 
-  for (s in unique(solvers_to_try)) {
-    if (verbose) {
-      message("attempt with  solver:", s, "\n")
+  for (s in solvers_to_try) {
+    if (verbose) cat("Trying solver:", s, "\n")
+
+    # Vérifier la disponibilité de ECOS
+    if (s == "ECOS" && !requireNamespace("ECOSolveR", quietly = TRUE)) {
+      if (verbose) cat("  ECOS not available (ECOSolveR missing)\n")
+      next
+    }
+
+    result <- tryCatch({
+      opt_val <- psolve(problem, solver = toupper(s), verbose = verbose)
+      list(
+        value = opt_val,
+        status = status(problem),
+        alpha_value = value(alpha)
+      )
+    }, error = function(e) {
+      if (verbose) cat("  Failed:", e$message, "\n")
+      NULL
+    })
+
+    # Vérifier si le solveur a réussi
+    if (!is.null(result) && !is.null(result$alpha_value)) {
+      if (result$status == "optimal") {
+        if (verbose) cat("  Solver succeeded with optimal status:", s, "\n")
+        break  # OK, on sort de la boucle
+      } else if (result$status == "optimal_inaccurate") {
+        if (verbose) cat("  Solver returned optimal_inaccurate:", s, "\n")
+        fallback_result <- result
+        # Continuer à essayer d'autres solveurs pour un meilleur résultat
+      } else {
+        if (verbose) cat("  Solver returned non-optimal status:", result$status, "\n")
+        fallback_result <- result
       }
-    result <- tryCatch(
-      psolve(problem, solver = toupper(s), verbose=verbose),
-    error = function(e) {warning("Missed:", e$message, "\n")
-      NULL} )
-    if (!is.null(result) && !is.null(value(alpha))) {
-      if (verbose) {
-        message("Solveur succeeded:", s, "\n")
-      }
-      break}
+    }
   }
 
-  if (is.null(result) || is.null(value(alpha))) {
-    warning("Optimisation did not converge with any available solver")
-    return(NULL)
+  # Après la boucle, vérifier le résultat
+  if (is.null(result) || is.null(result$alpha_value)) {
+    # Utiliser le fallback si disponible
+    if (!is.null(fallback_result)) {
+      result <- fallback_result
+      if (verbose) cat("Using fallback result with status:", result$status, "\n")
+    } else {
+      warning("Optimisation did not converge with any available solver")
+      return(NULL)
+    }
   }
 
-  alpha_val <- value(alpha)+y_mean
+  # Si le résultat est optimal_inaccurate, on peut quand même l'utiliser avec un avertissement
+  if (result$status == "optimal_inaccurate") {
+    warning("Solution may be inaccurate. Try another solver or adjust settings.")
+  }
+
+  alpha_val <- result$alpha_value + y_mean
+  result$y_mean <- y_mean
+
   if (verbose) {
     message(" Statut:", result$status, "\n",
             "Valeur objectif:", result$value, "\n",
-             "Coefficients alpha (range):", range(alpha_val), "\n")
-}
+            "Coefficients alpha (range):", range(alpha_val), "\n")
+  }
+
 
   return(list(
-    #spline = spline_result,
-    coefficients = alpha_val,
+    coeff = alpha_val,
     degree=3,
-    #basis_matrix = B,
-    knot = knot,
-    int_knot = knot
+    knot=knot,
+    result=result
   ))
 }
 
@@ -225,5 +288,6 @@ SplineConstQuantRegBs3<-function(xtab, ytab, knot, tau,
           convcons=convcons,
           der3cons=der3cons,
           solver = solver, weight = weight,
-          verbose=verbose)}
+          verbose=verbose)
+          }
 

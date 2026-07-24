@@ -4,16 +4,25 @@
 \alias{make_spline}
 \title{Create a callable spline object}
 \usage{
-make_spline(result)
+make_spline(Bspline, verbose = FALSE)
 }
 \arguments{
-\item{result}{A list returned by quantile_spline or one of the degree-specific functions}
+\item{Bspline}{A list containing at least (knot, coefficients, degree)
+like the one returned by quantile_spline or one of the degree-specific functions.
+If it already contains a 'spline' element, returns the object unchanged.}
+
+\item{verbose}{If TRUE : output the attributes of the Bspline}
 }
 \value{
-A function that can be called as `result(x)` and has attributes
-        for `degree`, `knot`, `coefficients`, and `status`
+The same list with an additional 'spline' element containing the
+        callable function. The function can be called as `Bspline(x)` and
+        has an optional `Bvalues` parameter to accelerate multiple evaluations
+        at the same x_values.
 }
 \description{
-Transforms a spline regression result into a callable function that
-can be evaluated at any point, while preserving access to parameters.
+Transforms a list container 'result' from the regression result into a
+callable function that is the spline function with given knots and
+coefficients on the corresponding B-spline basis. It can be evaluated
+at any point of the knot range using the spline_eval() function,
+while preserving access to parameters.
 }

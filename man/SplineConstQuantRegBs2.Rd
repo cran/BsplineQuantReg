@@ -13,7 +13,7 @@ SplineConstQuantRegBs2(
   tau,
   monot = 0,
   convcons = 0,
-  solver = "OSQP",
+  solver = "HIGHS",
   weight = NULL,
   verbose = FALSE
 )
@@ -28,10 +28,14 @@ SplineConstQuantRegBs2(
 \item{tau}{Quantile (between 0 and 1)}
 
 \item{monot}{Monotonicity constraint vector per interval:
-1 = increasing, -1 = decreasing, 0 = unconstrained}
+1 = increasing, -1 = decreasing, 0 = unconstrained.
+Although tcontsraints are set at knots; we apply them
+on each intervall, at both extremities. kn+1 knots, kn consraints
+taken into account.}
 
 \item{convcons}{Convexity constraint vector per interval:
-1 = convex, -1 = concave, 0 = unconstrained}
+1 = convex, -1 = concave, 0 = unconstrained.
+kn constraints are considered for kn+1 knots.}
 
 \item{solver}{CVXR solver to use (default = "OSQP")}
 

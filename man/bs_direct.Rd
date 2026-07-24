@@ -4,12 +4,14 @@
 \alias{bs_direct}
 \title{Direct evaluation of a B-spline basis}
 \usage{
-bs_direct(Basis, x_values)
+bs_direct(Basis, x_values, verbose = FALSE)
 }
 \arguments{
 \item{Basis}{Object returned by \code{Bspline_base}}
 
 \item{x_values}{Vector of evaluation points}
+
+\item{verbose}{set to TRUE increases verbosity}
 }
 \value{
 Matrix of basis function values (n_splines x length(x_values))

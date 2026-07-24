@@ -12,7 +12,7 @@ SplineQuarticQuant(
   monot = 0,
   convcons = 0,
   der3cons = 0,
-  solver = "OSQP",
+  solver = "CLARABEL",
   weight = NULL,
   verbose = FALSE
 )

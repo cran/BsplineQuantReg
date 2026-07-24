@@ -10,7 +10,7 @@ SplineLinearQuant(
   knot,
   tau,
   monot = 0,
-  solver = "OSQP",
+  solver = "GUROBI",
   weight = NULL,
   verbose = FALSE
 )

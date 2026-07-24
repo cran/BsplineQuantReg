@@ -2,7 +2,9 @@
 % Please edit documentation in R/deriv-coeffs.R
 \name{bspline_to_deriv_coeffs_lin}
 \alias{bspline_to_deriv_coeffs_lin}
-\title{Derivative coefficients for linear B-spline to}
+\title{Derivative coefficients for linear B-spline to
+Computes normalized first derivative coefficients for linear B-splines.
+For linear splines, the derivative is constant on each interval.}
 \usage{
 bspline_to_deriv_coeffs_lin(tn, degree = 1, x_values = 0, verbose = FALSE)
 }
@@ -21,6 +23,7 @@ A list containing:
   \item{d1}{First derivative values (constant per interval)}
 }
 \description{
+Derivative coefficients for linear B-spline to
 Computes normalized first derivative coefficients for linear B-splines.
 For linear splines, the derivative is constant on each interval.
 }

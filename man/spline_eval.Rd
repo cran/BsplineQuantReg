@@ -4,18 +4,22 @@
 \alias{spline_eval}
 \title{Evaluate a B-spline}
 \usage{
-spline_eval(Bspline, x_values = NULL, Bvalues = NULL)
+spline_eval(Bspline, x_values = NULL, der = 0, Bvalues = NULL, verbose = FALSE)
 }
 \arguments{
-\item{Bspline}{Spline object (list with coefficients on the Bspline basis, degree, extended knot)
-A Bspline can also be rendered callable witk make_spline(BSpline)}
+\item{Bspline}{Spline object (list with coefficients on the 'Bspline' basis, degree, extended knot)
+A 'Bspline' can also be rendered callable witk 'make_spline(BSpline)'}
 
 \item{x_values}{Vector of evaluation points. By default, evaluation is calculated
 at the knots}
 
-\item{Bvalues}{: the values of the Bspline basis evaluated at the values x
+\item{der}{integer 0 (defalut)...degree is the order of derivative}
+
+\item{Bvalues}{: the values of the 'Bspline' basis evaluated at the values x
 this increases the speed by avoiding re-doing the same calculations
 of the basis for each spline with the same knots.}
+
+\item{verbose}{boollean, if TRUE output more messages}
 }
 \value{
 vector of same length as x_values, with Spline values at the requested points
@@ -25,8 +29,8 @@ Evaluates a spline (linear combination of B-splines) at given points.
 }
 \examples{
 { # Create and evaluate a spline
-# This function is also used when a Bspline object is rendered callable as a function
-# with meake_spline()
+# This function is also used when a 'Bspline' object is rendered callable as a function
+# with make_spline()
 tn<-c(0,1,2,3,4,5)
 x_values<-seq(0,5,length=100)
 Bspline=list(degree=3, knot=tn,coefficients=runif(length(tn)+3-1))

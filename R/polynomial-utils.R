@@ -111,8 +111,8 @@ change_polynomial_base_taylor <- function(coeffs_a, a, b)
 #'
 #' Removes leading zeros from a polynomial coefficient vector.
 #'
-#' @param p Polynomial coefficient vector(coef in decreasing order)
-#' @param verbose boolean FALSE (default) or TRUE.
+#' @param p Polynomial coefficient vector(coefficients are in decreasing order)
+#' @param verbose Boolean FALSE (default) or TRUE.
 #' @return Reduced vector (without leading zeros)
 #' @examples
 #' reduce_pol(c(0,0, 1, 1))
@@ -164,8 +164,9 @@ poly_eval<-function(p,xvalues){
 #' @export
 
 polyderiv<-function(p,der=1){
-  if (der==0)   {return(p)}
+  if (der==0)   {q=p}
   else {
+    if (length(p)==1){q=0}else{
     l=length(p)
     #p=rev(p)#reverse
     A=array(data=0,c(l,l))
@@ -174,6 +175,7 @@ polyderiv<-function(p,der=1){
     if (der>1){for (i in 2:der){D=A%*%D}} #compute the d-th power of A
     q=D%*%p
     q=q[(1+der):(l)]
+    }
 
     return(q)
   }

@@ -1,22 +1,25 @@
 # bs_direct, makpp, evalpp, spline_eval, view_spline
 # Spline_der_knot, bspline_to_deriv_coeffs_pp
 
+
 #' Evaluate a B-spline
 #'
 #' Evaluates a spline (linear combination of B-splines) at given points.
 #'
-#' @param Bspline Spline object (list with coefficients on the Bspline basis, degree, extended knot)
-#' A Bspline can also be rendered callable witk make_spline(BSpline)
+#' @param Bspline Spline object (list with coefficients on the 'Bspline' basis, degree, extended knot)
+#' A 'Bspline' can also be rendered callable witk 'make_spline(BSpline)'
 #' @param x_values Vector of evaluation points. By default, evaluation is calculated
 #' at the knots
-#' @param Bvalues : the values of the Bspline basis evaluated at the values x
+#' @param der integer 0 (defalut)...degree is the order of derivative
+#' @param Bvalues : the values of the 'Bspline' basis evaluated at the values x
 #' this increases the speed by avoiding re-doing the same calculations
 #' of the basis for each spline with the same knots.
+#' @param verbose boollean, if TRUE output more messages
 #' @return vector of same length as x_values, with Spline values at the requested points
 #' @examples
 #'{ # Create and evaluate a spline
-#' # This function is also used when a Bspline object is rendered callable as a function
-#' # with meake_spline()
+#' # This function is also used when a 'Bspline' object is rendered callable as a function
+#' # with make_spline()
 #' tn<-c(0,1,2,3,4,5)
 #' x_values<-seq(0,5,length=100)
 #' Bspline=list(degree=3, knot=tn,coefficients=runif(length(tn)+3-1))
@@ -28,21 +31,21 @@
 #' y <- spline_eval(Bspline=Bspline,x_values=x_values, Bvalues=Bvalues )}
 #' @export
 
-spline_eval<-function(Bspline, x_values=NULL, Bvalues=NULL)
+spline_eval<-function(Bspline, x_values=NULL,der=0, Bvalues=NULL,verbose=FALSE)
 {
   if (is.function(Bspline) && inherits(Bspline, "callable_spline") ) {
     # Already callable, retrieve the parameters
     Bspline<-get_parameters(Bspline)
   }
 
-
   knot=Bspline$knot #vector of effective knots
   degree=Bspline$degree
   coeff=Bspline$coeff
-
+  if (is.null(x_values)){message("no x_value given, compute at the knots")
+    x_values<-knot}
   #Bvalues=bs(x_values,knot=knot,degree)  "can be used instead of the following lines
   #to accelerate the calculations
-  if (is.null(x_values)){x_values<-knots}# values at knots by default
+  # values at knots by default
   if (is.null(Bvalues))
       # if the values of the basis
       #are not provided, or do not match the spline coefficients
@@ -50,17 +53,32 @@ spline_eval<-function(Bspline, x_values=NULL, Bvalues=NULL)
       {t1=knot[1]
       tkn=rev(knot)[1] #last knot
       sn=c(rep(t1,degree),knot,rep(tkn,degree) ) #extended knot partition
-      BB=Bspline_base(sn,degree=degree) # first compute the Basis
-      Bvalues=t(bs_direct(BB,x_values))} # then evaluate the basis as the values}
-  db=dim(Bvalues)[2]
-  print(Bvalues)
-  if (!db==length(coeff)){Bvalues=t(Bvalues)}
-  yvalues<-(Bvalues)%*%coeff
+      D_BB=Bspline_base(sn,degree=degree,der=der,verbose=verbose) # first compute the Basis
+      #BB=Bspline_base(sn,degree=degree,verbose=verbose)
+      #then evaluate the basis as the values
+      #D_BB<-Bspline_base_deriv(BB,der=der,verbose=verbose)
+      D_Bvalues <- bs_direct(D_BB,x_values=x_values,verbose=verbose)
+      }else{
+    if (inherits(Bvalues,"bspline_basis")){ #case basis
+    BB<-Bvalues
+  #We trust the dimensions, knots, are compatible
+    if (der==0){
+      D_Bvalues=bs_direct(BB,x_values)
+    }else{
+      D_BB<-Bspline_base_deriv(BB,der)
+    D_Bvalues<-D_BB$base
+    D_Bvalues<-bs_direct(D_BB,x_values)}
+    }
+    else{ #case values
+      D_Bvalues<-Bvalues}
+
+    n1=dim(D_Bvalues)[1]
+    if (n1!=length(coeff)){D_Bvalues<-t(D_Bvalues)}
+  }
+   yvalues<-(t(D_Bvalues))%*%coeff
 
   return(yvalues)
 }
-
-
 
 #' Direct evaluation of a B-spline basis
 #'
@@ -72,21 +90,33 @@ spline_eval<-function(Bspline, x_values=NULL, Bvalues=NULL)
 #' @return Matrix of basis function values (n_splines x length(x_values))
 #' @export
 
-bs_direct<-function(Basis,x_values,verbose=FALSE)
+bs_direct<-function(Basis,x_values=NULL,verbose=FALSE)
 {
-  #Calcule les valeurs d'une base Bspline.
-  #comme la fonction bs de R, mais en utilisant la
+  #Calcule les valeurs d'une base 'Basis'
+  #comme la fonction 'bs' de 'R', mais en utilisant la
   # base calculee sous PP-forme : coeff des polynomes sur la base locale.
   #indep. du choix de la notation croissant/decroissant
+  if (is.null(x_values))
+    {message("no xvalue given, computing at knots")
+    return(Spline_der_knot(Basis))
+           }
+
   n_values=length(x_values)
   knot=Basis$knot  # knot
   kn=length(knot)-1
   d=Basis$degree
+  diff<-Basis$deriv_order
   nsplines=Basis$n_splines
-  if(verbose){print("La base est:\n",Basis)}
+  base=Basis$base
+  if(verbose){message(c("Knots:  ", paste(knot, collapse=" , ") ,
+                        "\n degree of the basis: ",d,
+                        "\n Nb splines in the  basis : ",
+                        nsplines
+  ))}
+
   yvalues=array(data=0,c(nsplines,n_values))
     if (d>0){
-      bb=Basis$base[,(d+1):(nsplines),] #only keep the effective pieces
+      bb=base[,(d+1+diff):(nsplines),] #only keep the effective pieces
     for (j in 1:nsplines) #go through splines of the base
       {
       if (kn==1){ # In case of a single piece
@@ -101,7 +131,7 @@ bs_direct<-function(Basis,x_values,verbose=FALSE)
       }
       }
       if (d==0){
-        bb=Basis$base
+        bb=base[,(1+diff):nsplines,1]
         for (j in 1:nsplines)
           {
           p=makpp(bb[j,],tn=knot)
@@ -118,6 +148,7 @@ bs_direct<-function(Basis,x_values,verbose=FALSE)
 #' @param p List with components \code{ext_knot} (ext_knot) and \code{coeff}
 #' @param x_values Vector of evaluation points
 #' @return Function values at the requested points
+#' @export
 #' @keywords internal
 
 evalpp<-function(p,x_values){
@@ -139,7 +170,7 @@ evalpp<-function(p,x_values){
   if (!is.null(dim(coeff))){#if the degree is not 0
     if (x_values[1]<tn[1]){ message("Some x values smaler than first knot, extrapolating")
       #values before the first knot
-      pre_k=x_values[(x_values<tn[i])]
+      pre_k=x_values[(x_values<tn[1])]
       poly_loc<-coeff[1,] # extrapolate using the first piece
       h=pre_k-tn[1]
       pval<-poly_eval(poly_loc,h)
@@ -191,31 +222,126 @@ evalpp<-function(p,x_values){
 
 #' Build a piecewise polynomial (PP) form
 #'
-#' Creates a PP structure from polynomial coefficients and knot.
+#' Creates a PP structure from polynomial coefficients and knots.
+#' If callable = TRUE, returns a function that evaluates the PP.
 #'
-#' @param coeff Coefficient matrix (kn x (degree+1))
-#' @param tn Knot vector of length kn+1
-#' @return List with components \code{coefficients} and \code{knot}
-#' @keywords internal
-
-makpp<-function(coeff,tn){
-  #coeff is an array of dim: kn,(d+1)
-  #kn=length(tn)
-  #this is independent from the notation convention order
-  #particular case one single piece : length(tn)=2
-  if (length(tn)==2){kn=(length(tn)-1)}
-  if ((length(tn)!=2) & (!is.null(dim(coeff)) ) )#if the degree is >0 or more than 1 piece
-             {kn=dim(coeff)[1]
-               o=dim(coeff)[2]}
-  if ((length(tn)!=2) & (is.null(dim(coeff)))){kn<-length(coeff)}# case degree=0
-
-  if (length(tn) != (kn+1)){
-    stop("length of coeff and number of knot do not match")
-
+#' @param coefficients Coefficient matrix (kn x (degree+1))
+#' @param tn a Knot vector of length kn+1.
+#' @param callable Boolean; if TRUE, returns a callable function
+#' @param verbose Boolean
+#' @return A PP object or a callable function
+#' @export
+makpp <- function(coefficients, tn, callable = FALSE, verbose=FALSE){
+  if (length(tn) == 2) {
+    kn <- length(tn) - 1
+  } else if (!is.null(dim(coefficients))) {
+    kn <- dim(coefficients)[1]
+    degree <-dim(coefficients)[2]-1
+  } else {
+    degree=0
+    kn <- length(coefficients)
   }
-  else{
-    return(list(coefficients=(coeff),knot=tn))
+
+  if (length(tn) != (kn + 1)) {
+    stop("length of coefficients and number of knots do not match")
   }
+
+  # Creer l'objet PP
+  pp_obj <- list(
+    coefficients = coefficients,
+    knot = tn,
+    degree = degree
+  )
+  class(pp_obj) <- "non_callable_pp"
+
+  if (callable) {
+    # Retourner une fonction callable
+    eval_func <- function(x_values) {
+      evalpp(pp_obj, x_values)
+    }
+
+    # Ajouter les parametres comme attributs
+    attr(eval_func, "coefficients") <- coefficients
+    attr(eval_func, "knot") <- tn
+    attr(eval_func, "degree") <- degree
+    attr(eval_func, "pp_obj") <- pp_obj
+
+    class(eval_func) <- c("callable_pp", "function")
+    return(eval_func)
+  }
+
+  return(pp_obj)
+}
+
+
+#' Print method for callable_pp objects
+#'
+#' @param x A callable_pp object
+#' @param ... Additional arguments
+#' @export
+print.callable_pp <- function(x, ...) {
+  # Get the attributes
+  degree <- attr(x, "degree")
+  knot <- attr(x, "knot")
+  coeff <- attr(x, "coefficients")
+  pp_obj <- attr(x, "pp_obj")
+
+  # Si pas d'attributs, essayer de les extraire de l'environnement
+  if (is.null(degree) || is.null(knot) || is.null(coeff)) {
+    env <- environment(x)
+    degree <- env$degree %||% attr(x, "degree")
+    knot <- env$knot %||% attr(x, "knot")
+    coeff <- env$coeff %||% attr(x, "coefficients")
+  }
+
+  cat("Callable Piecewise Polynomial (PP) Object\n")
+  cat("==========================================\n")
+  cat("  Degree:", degree %||% "unknown", "\n")
+  cat("  Intervals:", if (!is.null(knot)) length(knot) - 1 else "unknown", "\n")
+  cat("  Knots:", if (!is.null(knot)) length(knot) else "unknown", "\n")
+  if (!is.null(knot)) {
+    cat("  Knot range: [", round(min(knot), 4), ", ", round(max(knot), 4), "]\n")
+  }
+  if (!is.null(coeff)) {
+    cat("  Coefficients:", if (is.matrix(coeff)) paste(dim(coeff), collapse=" x ") else length(coeff), "\n")
+  }
+  cat("\n  Usage: pp(x_values) or pp_eval(pp, x_values)\n")
+  invisible(x)
+}
+
+#' Print method for non_callable_pp objects
+#'
+#' @param x A non_callable_pp object
+#' @param ... Additional arguments
+#' @export
+print.non_callable_pp <- function(x, ...) {
+  coeff <- x$coefficients
+  knot <- x$knot
+  degree <- x$degree
+  n_intervals<-length(knot)-1
+  cat("Piecewise Polynomial (PP) (non-callable)\n")
+  cat("================================\n")
+  cat("  $degree:", degree, "\n")
+  cat("  $knots:", length(knot),knot, "\n" )
+  if (!is.null(dim(coeff))) {
+    cat(" Coefficients dimension:", dim(coeff)[1], "x", dim(coeff)[2], "\n")
+    # Afficher les coefficients (troncated if too numerous)
+    if (n_intervals <= 5 && dim(coeff)[2] <= 4) {
+      cat("\n  $coefficients:\n")
+      for (i in 1:n_intervals) {
+        cat("    Interval", i, ":", paste(round(coeff[i, ], 4), collapse = ", "), "\n")
+      }
+    } else {
+      cat("\n  First interval coefficients:", paste(round(coeff[1, ], 4), collapse = ", "), "\n")
+      if (n_intervals > 1) {
+        cat("  Last interval coefficients: ", paste(round(coeff[n_intervals, ], 4), collapse = ", "), "\n")
+      }
+    }
+  } else {
+    cat("  Coefficients length:", length(coeff), "\n")
+  }
+  cat("\n  Usage: pp_eval(pp, x_values)\n")
+  invisible(x)
 }
 
 
@@ -258,8 +384,9 @@ Spline_der_knot<-function(Bsbase,der=1)
   coeff=Bsbase$base
   nsplines=Bsbase$n_splines
   tn=Bsbase$ext_knot
-  kn=length(tn)
+  kn=length(tn)-1
   m=Bsbase$degree
+
   if (der>m){
     Der2_knot=array(data=0,c(nsplines,kn))
   }
@@ -277,102 +404,4 @@ Spline_der_knot<-function(Bsbase,der=1)
     }
   }
   return(t(Der2_knot))
-}
-
-
-
-#' Create a callable spline object
-#'
-#' Transforms a list container 'result' from the regression result into a
-#' callable function that is the spline function with given knots and
-#' coefficients on the corresponding B-spline basis. It can be evaluated
-#' at any point of the knot range using the spline_eval() function,
-#' while preserving access to parameters.
-#'
-#' @param Bspline A list containing at least (knot, coefficients, degree)
-#'        like the one returned by quantile_spline or one of the degree-specific functions.
-#'        If it already contains a 'spline' element, returns the object unchanged.
-#' @param verbose If TRUE : output the attributes of the Bspline
-#' @return The same list with an additional 'spline' element containing the
-#'         callable function. The function can be called as `Bspline(x)` and
-#'         has an optional `Bvalues` parameter to accelerate multiple evaluations
-#'         at the same x_values.
-#' @export
-make_spline <- function(Bspline,verbose=FALSE) {
-  if (is.function(Bspline) && inherits(Bspline, "callable_spline")) {
-    # Déjà une callable, l'utiliser directement
-    message("Already a callable spline object")
-
-    return( if (verbose){Bspline}
-      else{ invisible(Bspline)}
-    )
-  }else
-  {
-  # Extract components
-  coeff <- Bspline$coeff
-  degree <- Bspline$degree
-  knot <- Bspline$knot
-  result <- Bspline$result # keep other parameters
-  # Create the callable function
-  spline_func <- function(x_values, Bvalues=NULL) {
-    # Build the spline object structure expected by spline_eval
-    spline_obj <- list(
-      coeff = coeff,
-      degree = degree,
-      knot = knot,
-      result=result
-    )
-    # Evaluate the spline
-    spline_eval(Bspline, x_values, Bvalues=Bvalues)
-  }
-  # Attach parameters as attributes (accessible via attr())
-  attr(spline_func, "degree") <- degree
-  attr(spline_func, "knot") <- knot
-  attr(spline_func, "coeff") <- coeff
-
-  # Store the full Bspline as an attribute
-  attr(spline_func, "result") <- result
-
-  # Set class for print method
-  class(spline_func) <- c("callable_spline", "function")
-  return(spline_func)}
-}
-
-
-#' Get parameters from a callable spline
-#'
-#' @param x A callable spline object
-#' @return A list with degree, knots, coefficients, and Bspline object
-#' @export
-get_parameters <- function(x) {
-  if (!inherits(x, "callable_spline")) {
-    stop("Object is not a callable spline")
-  }
-  list(
-    degree = attr(x, "degree"),
-    knot = attr(x, "knot"),
-    coeff = attr(x, "coeff"),
-    result = attr(x, "result")
-  )
-  }
-
-#' Print method for callable spline
-#'
-#' @param x A callable spline object
-#' @param ... Additional arguments
-#' @export
-print.callable_spline <- function(x, ...) {
-  cat("callable_spline Object\n")
-  cat("  Degree:", attr(x, "degree"), "\n")
-  knot <- attr(x, "knot")
-  coeff <- attr(x, "coeff")
-  result <- attr(x, "result")
-  if (!is.null(knot)) {
-    cat("  Knots (", length(knot), "): ",knot,"\n")
-  } else {
-    cat("  Knots: NULL\n")
-  }
-  cat("  Coefficients (", length(coeff),"): ", coeff, "\n")
-  cat("for result, type get_parameter(spline)\n")
-    invisible(x)
 }

@@ -35,7 +35,7 @@ SplineQuarticQuant(
 \item{der3cons}{Third derivative constraint vector at knot:
 1 = positive third derivative, -1 = negative, 0 = unconstrained}
 
-\item{solver}{CVXR solver to use (default = "OSQP")}
+\item{solver}{'CVXR' solver to use (default = "OSQP")}
 
 \item{weight}{Observation weights (default = 1 for all)}
 

@@ -12,7 +12,7 @@ apply_linear_constraint(const_value, sign = 1)
 \item{sign}{Sign of the constraint (+1 for >= 0, -1 for <= 0)}
 }
 \value{
-List of CVXR constraints
+List of 'CVXR' constraints
 }
 \description{
 For a quartic spline, the third derivative is affine (linear) on each interval.

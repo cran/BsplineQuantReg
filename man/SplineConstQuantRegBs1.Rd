@@ -10,7 +10,7 @@ SplineConstQuantRegBs1(
   knot,
   tau,
   monot = 0,
-  solver = "HIGHS",
+  solver = "CLARABEL",
   weight = NULL,
   verbose = FALSE
 )

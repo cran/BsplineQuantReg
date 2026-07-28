@@ -8,12 +8,12 @@ quantile_spline(
   xtab,
   ytab,
   knot,
-  tau,
+  tau = 0.5,
   degree = 3,
   monot = 0,
   convcons = 0,
   der3cons = 0,
-  solver = "HIGHS",
+  solver = "CLARABEL",
   weight = NULL,
   verbose = FALSE,
   callable = TRUE
@@ -45,14 +45,14 @@ For degree 2: not available (third derivative = 0)
 For degree 3: per interval (1 = positive, -1 = negative)
 For degree 4: per knot (1 = positive, -1 = negative)}
 
-\item{solver}{CVXR solver to use (default = "CLARABEL")}
+\item{solver}{'CVXR' solver to use (default = 'CLARABEL')}
 
 \item{weight}{Observation weights (default = 1 for all)}
 
 \item{verbose}{logical; if TRUE, print progress messages}
 
 \item{callable}{render the final container object callable:
-y=Bspline(x) or y=Bspline(x,Bvalues) for evaluation at x}
+'y=Bspline(x)' or 'y=Bspline(x,Bvalues)' for evaluation at x}
 }
 \value{
 A list containing coefficients, degree, and knots

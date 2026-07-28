@@ -4,7 +4,7 @@
 \alias{bs_direct}
 \title{Direct evaluation of a B-spline basis}
 \usage{
-bs_direct(Basis, x_values, verbose = FALSE)
+bs_direct(Basis, x_values = NULL, verbose = FALSE)
 }
 \arguments{
 \item{Basis}{Object returned by \code{Bspline_base}}

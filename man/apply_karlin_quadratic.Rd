@@ -18,7 +18,7 @@ apply_karlin_quadratic(p2, p1, p0, z0, sign = 1)
 \item{sign}{Sign of the constraint (+1 for >= 0, -1 for <= 0)}
 }
 \value{
-List of CVXR constraints
+List of 'CVXR' constraints
 }
 \description{
 For a quadratic polynomial p(u) = a*u^2 + b*u + c on [0,1],

@@ -11,7 +11,7 @@ SplineQuadraticQuant(
   tau,
   monot = 0,
   convcons = 0,
-  solver = "GUROBI",
+  solver = "CLARABEL",
   weight = NULL,
   verbose = FALSE
 )
@@ -27,15 +27,15 @@ SplineQuadraticQuant(
 
 \item{monot}{Monotonicity constraint vector per interval:
 1 = increasing, -1 = decreasing, 0 = unconstrained.
-Although tcontsraints are set at knots; we apply them
-on each intervall, at both extremities. kn+1 knots, kn consraints
-taken into account.}
+Although constraints are set at knots; we apply them
+on each interval, at both extremities.
+kn+1 knots, kn constraints taken into account.}
 
 \item{convcons}{Convexity constraint vector per interval:
 1 = convex, -1 = concave, 0 = unconstrained.
 kn constraints are considered for kn+1 knots.}
 
-\item{solver}{CVXR solver to use (default = "OSQP")}
+\item{solver}{'CVXR' solver to use (default = 'CLARABEL')}
 
 \item{weight}{Observation weights (default = 1 for all)}
 

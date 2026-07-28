@@ -29,28 +29,27 @@ if (!exists("degree")) {
 
 cat("========================================\n")
 cat("Test: Third Derivative Constraints\n")
-cat(sprintf("Degree: %d (%s)\n", degree, ifelse(degree == 3, "Cubic", "Quartic")))
+cat(cat(sprintf(c("linear","quadratic","cubic","quartic")[degree])))
 cat("========================================\n\n")
 
 # ============================================================
 # 2. Generate highly perturbated data
 # ============================================================
 
-set.seed(123)
-n <- 150
+#set.seed(123)
+n <- 30
 x <- seq(0, 1, length.out = n)
 
 # Function with multiple changes in curvature
 true_function <- function(x) {
-  3 * x^3 - 2 * x^2 + 0.5 * sin(8 * pi * x) + 0.2 * cos(12 * pi * x)
-}
+  8*(x-0.5)^3}
 
 # Add significant noise
-noise_sd <- 0.3
+noise_sd <- 0.4
 y <- true_function(x) + noise_sd * rnorm(n)
 
 # Knots (more knots for flexibility)
-kn <- 12
+kn <- 3
 knots <- quantile(x, probs = seq(0, 1, length.out = kn + 1))
 
 cat(sprintf("Number of points: %d\n", n))
@@ -131,30 +130,13 @@ y_mixed <- fit_mixed(x_eval)
 # 6. Compute and verify third derivatives
 # ============================================================
 
-# Function to compute third derivative numerically
-compute_third_deriv <- function(y, x) {
-  h <- diff(x)[1]
-  n <- length(y)
-  # Central differences for interior points
-  d3 <- numeric(n)
-  for (i in 3:(n-2)) {
-    d3[i] <- (-y[i-2] + 2*y[i-1] - 2*y[i+1] + y[i+2]) / (2 * h^3)
-  }
-  # Boundary approximations
-  d3[1] <- d3[3]
-  d3[2] <- d3[3]
-  d3[n-1] <- d3[n-2]
-  d3[n] <- d3[n-2]
-  return(d3)
-}
-
-d3_pos <- compute_third_deriv(y_pos, x_eval)
-d3_neg <- compute_third_deriv(y_neg, x_eval)
-d3_mixed <- compute_third_deriv(y_mixed, x_eval)
+d3_pos <- spline_eval(fit_pos, x_eval,der=3)
+d3_neg <- spline_eval(fit_neg, x_eval,der=3)
+d3_mixed <- spline_eval(fit_mixed, x_eval,der=3)
 
 # Verification
 cat("=== Verification of Third Derivative Constraints ===\n")
-cat(sprintf("Degree %d (%s):\n", degree, ifelse(degree == 3, "Cubic", "Quartic")))
+cat(sprintf(c("linear","quadratic","cubic","quartic")[degree]))
 cat(sprintf("  Positive:   min d3 = %.4f (should be >= 0)\n", min(d3_pos, na.rm = TRUE)))
 cat(sprintf("  Negative:   max d3 = %.4f (should be <= 0)\n", max(d3_neg, na.rm = TRUE)))
 cat(sprintf("  Mixed:      min d3 on first half = %.4f, max on second half = %.4f\n",
@@ -167,7 +149,6 @@ cat(sprintf("  Negative: %s\n", ifelse(max(d3_neg, na.rm = TRUE) <= 1e-4, "OK", 
 cat(sprintf("  Mixed:    %s (first half >= 0, second half <= 0)\n",
             ifelse(min(d3_mixed[1:150], na.rm = TRUE) >= -1e-4 &&
                      max(d3_mixed[151:300], na.rm = TRUE) <= 1e-4, "OK", "FAILED")))
-
 # ============================================================
 # 7. Visualization
 # ============================================================
@@ -176,21 +157,21 @@ cat(sprintf("  Mixed:    %s (first half >= 0, second half <= 0)\n",
 oldpar <- par(mfrow = c(2, 2), mar = c(4, 4, 4, 2))
 
 # Plot 1: All fits
-plot(x, y, pch = 16, cex = 0.4, col = "gray",
+plot(x, y, pch = 16, cex = 0.4, col = "black",
      xlab = "x", ylab = "y",
      main = sprintf("Degree %d - Third Derivative Constraints", degree))
 lines(x_eval, y_true, col = "black", lwd = 2, lty = 2)
 lines(x_eval, y_uncon, col = "red", lwd = 1.5)
-lines(x_eval, y_pos, col = "blue", lwd = 1.5)
+lines(x_eval, y_pos, col = "yellow", lwd = 1.5)
 lines(x_eval, y_neg, col = "darkgreen", lwd = 1.5)
-lines(x_eval, y_mixed, col = "purple", lwd = 1.5)
-abline(v = knots, col = "blue", lty = 3, lwd = 0.5)
-legend("topleft", legend = c("True", "Unconstrained", "Positive", "Negative", "Mixed"),
-       col = c("black", "red", "blue", "darkgreen", "purple"),
-       lty = c(2, 1, 1, 1, 1), lwd = 2, cex = 0.7)
+lines(x_eval, y_mixed, col = "black", lwd = 1.5)
+
+legend("bottomright", legend = c("True", "Unconstrained", "Positive", "Negative", "Mixed"),
+       col = c("black", "red", "yellow", "darkgreen", "black"),
+       lty = c(2, 1, 1, 1, 1), lwd = 2, cex = 0.4)
 
 # Plot 2: Third derivatives - Positive constraint
-plot(x_eval, d3_pos, type = "l", col = "blue", lwd = 2,
+plot(x_eval, d3_pos, type = "l", col = "yellow", lwd = 2,
      xlab = "x", ylab = "Third Derivative",
      main = sprintf("Degree %d - Third Derivatives (Positive)", degree))
 abline(h = 0, col = "red", lty = 2)
@@ -204,12 +185,12 @@ abline(h = 0, col = "red", lty = 2)
 grid()
 
 # Plot 4: Third derivatives - Mixed constraint
-plot(x_eval, d3_mixed, type = "l", col = "purple", lwd = 2,
+plot(x_eval, d3_mixed, type = "l", col = "black", lwd = 2,
      xlab = "x", ylab = "Third Derivative",
      main = sprintf("Degree %d - Third Derivatives (Mixed)", degree))
 abline(h = 0, col = "red", lty = 2)
 abline(v = 0.5, col = "orange", lty = 3, lwd = 2)
-text(0.25, max(d3_mixed, na.rm = TRUE) * 0.8, "Positive", col = "blue")
+text(0.25, max(d3_mixed, na.rm = TRUE) * 0.8, "Positive", col = "yellow")
 text(0.75, min(d3_mixed, na.rm = TRUE) * 0.8, "Negative", col = "darkgreen")
 grid()
 
@@ -224,7 +205,7 @@ cat("\n========================================\n")
 cat("Summary\n")
 cat("========================================\n")
 cat(sprintf("Degree %d (%s) third derivative constraints:\n",
-            degree, ifelse(degree == 3, "Cubic", "Quartic")))
+            degree,c("linear","quadratic","cubic","quartic")[degree]))
 if (degree == 3) {
   cat("  - der3cons is applied per interval (length = kn)\n")
 } else {

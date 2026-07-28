@@ -22,11 +22,11 @@ apply_karlin_cubic(p3, p2, p1, p0, z0, z1, sign = 1)
 \item{sign}{Sign of the constraint (+1 for >= 0, -1 for <= 0)}
 }
 \value{
-List of CVXR constraints
+List of 'CVXR' constraints
 }
 \description{
 For a cubic polynomial p(u) = a*u^3 + b*u^2 + c*u + d on [0,1],
-this function applies the Karlin-Studden SOCP constraints
+this function applies the 'Karlin-Studden SOCP constraints'
 to ensure p(u) >= 0 or p(u) <= 0 on [0,1].
 }
 \keyword{internal}

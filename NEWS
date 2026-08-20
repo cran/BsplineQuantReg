@@ -1,3 +1,33 @@
+Version=0.2.5 (08/2026)
+##fixed
+-multiple knots when degree=1 and constraints: inconstistant dividing -> multiplying  by the delta_knots. 0 when  multiple knots  caused error)
+##change
+-multiply derivative coefficients by h, h^2,h^3 for cubic regression
+
+Version=0.2.4
+##change
+-update the view basis function
+-Update the name of the logical variable in view_basis
+-re-organise functions in files
+-add vignettes
+-add "show" function for polynomial and pp/spline on each interval, base local/canonical
+
+##fixed
+-p_norm(x,2) instaed of norm2 for mean square
+-print.non_callable_pp
+
+
+Version=0.2.3 (08/2026)
+##changes
+- Update README.md with the anouncement of the gui and its docker on github
+- Add possibility to chose the type of regression (quantile or mean square)
+##fixed
+- Case : only 2 knots (1 interval) in 'makpp()' function.
+- Length of local polynomial in Bspline_basis in Case  of multiple interior knots
+(degenerated case)
+-complete contraints with 0 for quartic if missing
+- fix extrapolating evalpp if degree=0
+- fix confusing name pp_eval (wrong) with evalpp (good) of other R library
 Version=0.2.2 (07/2026)
 
 ## Bug Fixes

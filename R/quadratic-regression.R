@@ -23,15 +23,20 @@
 #' @param solver 'CVXR' solver to use (default = 'CLARABEL')
 #' @param weight Observation weights (default = 1 for all)
 #' @param verbose logical; if TRUE, print progress messages
+#' @param type_reg 'quantile' or 'mean_square' type of regression,
 #' @return A list containing coefficients, degree, and knots
 #' @export
-SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
+SplineQuadraticQuant <- function(xtab,
+                                 ytab,
+                                 knot=NULL,
+                                 tau=0.5,
                                  monot = 0,
                                  convcons = 0,
                                  solver = "CLARABEL",
                                  weight = NULL,
-                                 verbose = FALSE) {
-
+                                 verbose = FALSE,
+                                 type_reg='quantile'){
+  if (is.null(knot)){knot=c(min(xtab),max(xtab))}
   if (is.null(weight)) {
     weight <- rep(1, length(xtab))
   }
@@ -47,7 +52,7 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
   # Handle knots
   if (length(knot) == 1 && is.numeric(knot)) {
     kn <- knot - 1
-    knot <- quantile(xtab, probs = seq(0, 1, length.out = kn + 1))
+    knot <- as.numeric(quantile(xtab, probs = seq(0, 1, length.out = kn + 1)))
   }
 
   kn <- length(knot) - 1
@@ -60,13 +65,29 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
   }
 
   # Handle constraints
-  if (length(monot) == 1) {
-    monot <- rep(monot, kn+1)
+  if (any(monot != 0)) {
+    if (length(monot) == 1) {
+      monot <- rep(monot, kn)
+    }
+    if (length(monot) < (kn+1)) {
+      message("Not enough monotonicity constraints, completing with 0")
+      monot <- c(monot, rep(0, kn+1 - length(convcons)))
+    }
+  }
+  # handle convexity constraints
+  if (any(convcons != 0)) {
+    if (length(convcons) == 1) {
+      convcons <- rep(convcons, (kn))
+    }
+    if (length(convcons) < (kn)) {
+      message("Not enough convexity constraints, completing with 0")
+      convcons <- c(convcons, rep(0, kn - length(convcons)))
+    }
+    if (verbose) {
+      message("Convexity constraints (Linear):", convcons, "\n")
+    }
   }
 
-  if (length(convcons) == 1) {
-    convcons <- rep(convcons, kn)
-  }
 
   if (verbose) {
     message("Monotonicity constraints:", paste(monot, collapse = ","))
@@ -74,7 +95,10 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
   }
 
   # Build B-spline basis and derivative coefficients
-  deriv_data <- bspline_to_deriv_coeffs_quad(knot, degree = 2, x_values = xtab, verbose = verbose)
+  deriv_data <- bspline_to_deriv_coeffs_quad(knot,
+                                             degree = 2,
+                                             x_values = xtab,
+                                             verbose = verbose)
 
   B <- deriv_data$d0
   B <- t(B)  # Design matrix: n x N
@@ -93,7 +117,14 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
 
   # Objective function
   residuals <- ytab_centered - B %*% alpha
-  weighted_loss <- sum(weight * (tau * pos(residuals) + (1 - tau) * pos(-residuals)))
+  if (type_reg=='mean_square'){
+    weighted_loss <- p_norm(residuals,2)
+  }
+  else{
+    u_plus <- pos(residuals)
+    u_minus <- pos(-residuals)
+    weighted_loss <- sum(weight * (u_plus*tau+u_minus*(1-tau)))
+  }
   objective <- Minimize(weighted_loss)
 
   constraints <- list()
@@ -110,7 +141,17 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
 
         # Apply sign of monotonicity
         s <- monot[i]
-        if (verbose){message("applying monotonicity ",s," on intervall No", i, "[", knot[i],",",knot[i+1],"]" )}
+        if (verbose) {
+          message("applying monotonicity ",
+                  s,
+                  " on intervall No",
+                  i,
+                  "[",
+                  knot[i],
+                  ",",
+                  knot[i + 1],
+                  "]")
+        }
         if (s > 0) {
           # P'(u) >= 0 on [0,1] for linear: min(P'(0), P'(1)) >= 0
           constraints <- c(constraints, list(b_coef >= 0))
@@ -125,12 +166,23 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
   }
 
   # 2. Convexity constraints (second derivative constant)
+  #"contraintes convexes
+
+
+
   # Second derivative is constant: P''(u) = c
   if (any(convcons != 0)) {
     for (i in 1:kn) {
       if (convcons[i] != 0) {
         # Second derivative value on interval i
-        if (verbose){message("applying convexity ",convcons[i]," at knot No", i, ":", knot[i] )}
+        if (verbose) {
+          message("applying convexity ",
+                  convcons[i],
+                  " at knot No",
+                  i,
+                  ":",
+                  knot[i])
+        }
         s2_val <- sum(alpha * deriv2_coeffs[i, ])
 
         if (convcons[i] > 0) {
@@ -146,10 +198,11 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
   problem <- Problem(objective, constraints)
 
   result <- NULL
-  solvers_to_try <- c(solver, "CLARABEL","HIGHS", "OSQP", "ECOS", "SCS")
+  solvers_to_try <- c(solver, "CLARABEL", "HIGHS", "OSQP", "ECOS", "SCS")
 
   for (s in unique(solvers_to_try)) {
-    if (verbose) cat("Trying solver:", s, "\n")
+    if (verbose)
+      cat("Trying solver:", s, "\n")
 
     # Use new 'CVXR' syntax: psolve() for optimal value
     result <- tryCatch({
@@ -163,7 +216,8 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
         alpha_value = value(alpha)
       )
     }, error = function(e) {
-      if (verbose) cat("Failed:", e$message, "\n")
+      if (verbose)
+        cat("Failed:", e$message, "\n")
       NULL
     })
   }
@@ -174,7 +228,7 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
   }
 
   alpha_val <- result$alpha_value + y_mean
-  result$y_mean<-y_mean
+  result$y_mean <- y_mean
 
   if (verbose) {
     message("Status:", result$status)
@@ -197,16 +251,24 @@ SplineQuadraticQuant <- function(xtab, ytab, knot, tau,
 #' @inheritParams SplineQuadraticQuant
 #' @return Same as SplineQuadraticQuant
 #' @export
-SplineConstQuantRegBs2 <- function(xtab, ytab, knot, tau,
+SplineConstQuantRegBs2 <- function(xtab,
+                                   ytab,
+                                   knot,
+                                   tau,
                                    monot = 0,
                                    convcons = 0,
                                    solver = "CLARABEL",
                                    weight = NULL,
                                    verbose = FALSE) {
-  SplineQuadraticQuant(xtab, ytab, knot, tau,
-                       monot = monot,
-                       convcons = convcons,
-                       solver = solver,
-                       weight = weight,
-                       verbose = verbose)
+  SplineQuadraticQuant(
+    xtab,
+    ytab,
+    knot,
+    tau,
+    monot = monot,
+    convcons = convcons,
+    solver = solver,
+    weight = weight,
+    verbose = verbose
+  )
 }

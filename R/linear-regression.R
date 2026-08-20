@@ -1,6 +1,5 @@
 # Linear Spline Quantile Regression with Shape Constraints
 # Author: Alexandre Abbes
-
 #' Quantile regression with linear splines and monotonicity constraints
 #'
 #' Performs quantile regression using linear B-splines with monotonicity constraints.
@@ -16,14 +15,20 @@
 #' @param solver CVXR solver to use (default = "OSQP")
 #' @param weight Observation weights (default = 1 for all)
 #' @param verbose logical; if TRUE, print progress messages
+#' @param type_reg 'quantile' or 'mean_square' type of regression
+#' i.e form of the objective.
 #' @return A list containing coefficients, degree, and knots
 #' @export
-SplineLinearQuant <- function(xtab, ytab, knot, tau,
+SplineLinearQuant <- function(xtab,
+                              ytab,
+                              knot=NULL,
+                              tau=0.5,
                               monot = 0,
                               solver = "CLARABEL",
                               weight = NULL,
-                              verbose = FALSE) {
-
+                              verbose = FALSE,
+                              type_reg='quantile') {
+  if (is.null(knot)){knot=c(min(xtab),max(xtab))}
   if (is.null(weight)) {
     weight <- rep(1, length(xtab))
   }
@@ -39,7 +44,7 @@ SplineLinearQuant <- function(xtab, ytab, knot, tau,
   # Handle knots
   if (length(knot) == 1 && is.numeric(knot)) {
     kn <- knot - 1
-    knot <- quantile(xtab, probs = seq(0, 1, length.out = kn + 1))
+    knot <- as.numeric(quantile(xtab, probs = seq(0, 1, length.out = kn + 1)))
   }
 
   kn <- length(knot) - 1
@@ -61,7 +66,13 @@ SplineLinearQuant <- function(xtab, ytab, knot, tau,
   }
 
   # Build B-spline basis and derivative coefficients
-  deriv_data <- bspline_to_deriv_coeffs_lin(knot, degree = 1, x_values = xtab, verbose = verbose)
+  deriv_data <- bspline_to_deriv_coeffs_lin(knot,
+                                            degree = 1,
+                                            x_values = xtab,
+                                            verbose = verbose)
+
+
+
 
   B <- deriv_data$d0
   B <- t(B)  # Design matrix: n x N
@@ -78,7 +89,14 @@ SplineLinearQuant <- function(xtab, ytab, knot, tau,
 
   # Objective function
   residuals <- ytab_centered - B %*% alpha
-  weighted_loss <- sum(weight * (tau * pos(residuals) + (1 - tau) * pos(-residuals)))
+  if (type_reg=='mean_square'){
+    weighted_loss <- p_norm(residuals,2)
+  }
+   else{
+   u_plus <- pos(residuals)
+   u_minus <- pos(-residuals)
+   weighted_loss <- sum(weight * (u_plus*tau+u_minus*(1-tau)))
+   }
   objective <- Minimize(weighted_loss)
 
   constraints <- list()
@@ -87,15 +105,18 @@ SplineLinearQuant <- function(xtab, ytab, knot, tau,
   if (any(monot != 0)) {
     for (i in 1:kn) {
       if (monot[i] != 0) {
+        #if ((knot[i]!=knot[i-1])){# if multiple knots ignore
         # Derivative on interval i is constant
+
         deriv_val <- sum(alpha * deriv1_coeffs[i, ])
 
-        if (monot[i] > 0) {
-          constraints <- c(constraints, list(deriv_val >= 0))
-        } else {
-          constraints <- c(constraints, list(deriv_val <= 0))
+#        if (monot[i] > 0) {
+          constraints <- c(constraints, list(monot[i]*deriv_val >= 0))
+ #       } else {
+  #        constraints <- c(constraints, list(deriv_val <= 0))
+  #      }
+        #}
         }
-      }
     }
   }
 
@@ -103,10 +124,11 @@ SplineLinearQuant <- function(xtab, ytab, knot, tau,
   problem <- Problem(objective, constraints)
 
   result <- NULL
-  solvers_to_try <- c(solver,"HIGHS","CLARABEL", "GUROBI", "OSQP", "ECOS", "SCS")
+  solvers_to_try <- c(solver, "HIGHS", "CLARABEL", "GUROBI", "OSQP", "ECOS", "SCS")
 
   for (s in unique(solvers_to_try)) {
-    if (verbose) cat("Trying solver:", s, "\n")
+    if (verbose)
+      cat("Trying solver:", s, "\n")
 
     # Use new CVXR syntax: psolve() for optimal value
     result <- tryCatch({
@@ -120,9 +142,11 @@ SplineLinearQuant <- function(xtab, ytab, knot, tau,
         alpha_value = value(alpha)
       )
     }, error = function(e) {
-      if (verbose) cat("Failed:", e$message, "\n")
+      if (verbose)
+        cat("Failed:", e$message, "\n")
       NULL
-    })}
+    })
+  }
 
   if (is.null(result) || is.null(value(alpha))) {
     warning("Optimization did not converge with any solver")
@@ -130,7 +154,7 @@ SplineLinearQuant <- function(xtab, ytab, knot, tau,
   }
 
   alpha_val <- result$alpha_value + y_mean
-  result$y_mean<-y_mean
+  result$y_mean <- y_mean
 
   if (verbose) {
     message("Status:", result$status)
@@ -153,14 +177,22 @@ SplineLinearQuant <- function(xtab, ytab, knot, tau,
 #' @inheritParams SplineLinearQuant
 #' @return Same as SplineLinearQuant
 #' @export
-SplineConstQuantRegBs1 <- function(xtab, ytab, knot, tau,
+SplineConstQuantRegBs1 <- function(xtab,
+                                   ytab,
+                                   knot,
+                                   tau,
                                    monot = 0,
                                    solver = "CLARABEL",
                                    weight = NULL,
                                    verbose = FALSE) {
-  SplineLinearQuant(xtab, ytab, knot, tau,
-                    monot = monot,
-                    solver = solver,
-                    weight = weight,
-                    verbose = verbose)
+  SplineLinearQuant(
+    xtab,
+    ytab,
+    knot,
+    tau,
+    monot = monot,
+    solver = solver,
+    weight = weight,
+    verbose = verbose
+  )
 }

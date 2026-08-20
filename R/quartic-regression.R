@@ -23,16 +23,22 @@
 #' @param solver 'CVXR' solver to use (default = "OSQP")
 #' @param weight Observation weights (default = 1 for all)
 #' @param verbose Logical; if TRUE, print progress messages
+#' @param type_reg 'quantile' or 'mean_square' type of regression
 #' @return A list containing coefficients, degree, and knot
 #' @export
-SplineQuarticQuant <- function(xtab, ytab, knot, tau,
+SplineQuarticQuant <- function(xtab,
+                               ytab,
+                               knot=NULL,
+                               tau=0.5,
                                monot = 0,
                                convcons = 0,
                                der3cons = 0,
                                solver = "CLARABEL",
                                weight = NULL,
-                               verbose = FALSE) {
-
+                               verbose = FALSE,
+                               type_reg='quantile')
+{
+  if (is.null(knot)){knot=c(min(xtab),max(xtab))}
   if (is.null(weight)) {
     weight <- rep(1, length(xtab))
   }
@@ -48,7 +54,7 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
   # Handle knot
   if (length(knot) == 1 && is.numeric(knot)) {
     kn <- knot - 1
-    knot <- quantile(xtab, probs = seq(0, 1, length.out = kn + 1))
+    knot <- as.numeric(quantile(xtab, probs = seq(0, 1, length.out = kn + 1)))
   }
 
   kn <- length(knot) - 1
@@ -61,23 +67,51 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
   }
 
   # Handle constraints
-  if (length(monot) == 1) {
-    monot <- rep(monot, kn)
+
+  if (any(monot != 0)) {
+    if (length(monot) == 1) {
+      monot <- rep(monot, kn)
+    }
+    if (length(monot) < (kn)) {
+      message("Not enough monotonicity constraints, completing with 0")
+      monot <- c(monot, rep(0, kn - length(convcons)))
+    }}
+
+  #"contraintes convexes
+
+  # eliminate the null (unconstrained) case
+  if (any(convcons != 0)) {
+    if (length(convcons) == 1) {
+      convcons <- rep(convcons, (kn + 1))
+    }
+    if (length(convcons) < (kn + 1)) {
+      message("Not enough convexity constraints, completing with 0")
+      convcons <- c(convcons, rep(0, kn + 1 - length(convcons)))
+    }
+    if (verbose) {
+      message("Convexity constraints (Linear):", convcons, "\n")
+    }
+    }
+
+  #3rd derivative constraints
+  if (any(der3cons != 0)) {
+    #if (dim(deriv_coeffs3)[2]!=N){
+    #prepare the values for matrix mult.      #calculation
+    # deriv_coeff3=t(deriv_coeffs3)}
+    if (length(der3cons) == 1) {
+      der3cons <- rep(der3cons, kn)
+    }
+    if (length(der3cons) < kn+1) {
+      message("not enough 3rd order constraints, completing with 0")
+      der3cons = c(der3cons, rep(0, kn+1 - length(der3cons)))
+    }
+    if (verbose) {
+      message("3rd order derivative constraints (constant):",
+              der3cons,
+              "\n")
+    }
   }
 
-  if (length(convcons) == 1) {
-    convcons <- rep(convcons, kn)
-  }
-
-  if (length(der3cons) == 1) {
-    der3cons <- rep(der3cons, kn + 1)
-  }
-
-  if (verbose) {
-    cat("Monotonicity constraints:", monot, "\n")
-    cat("Convexity constraints:", convcons, "\n")
-    cat("3rd derivative constraints:", der3cons, "\n")
-  }
 
   # Build B-spline basis and derivative coefficients
   deriv_data <- bspline_to_deriv_coeffs_quart(knot, degree = 4, x_values = xtab)
@@ -100,7 +134,16 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
 
   # Objective function
   residuals <- ytab_centered - B %*% alpha
-  weighted_loss <- sum(weight * (tau * pos(residuals) + (1 - tau) * pos(-residuals)))
+
+  if (type_reg=='mean_square'){
+    weighted_loss <- p_norm(residuals,2)
+  }
+  else{#if (type_reg=='quantile'){
+    #quantile
+    u_plus <- pos(residuals)
+    u_minus <- pos(-residuals)
+    weighted_loss <- sum(weight * (u_plus*tau+u_minus*(1-tau)))
+  }
   objective <- Minimize(weighted_loss)
 
   constraints <- list()
@@ -128,9 +171,7 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
         s <- sign(monot[i])
 
         # Karlin-Studden constraints for cubic
-        karlin_constr <- apply_karlin_cubic(a3, a2, a1, a0,
-                                            z0_vars[[i]], z1_vars[[i]],
-                                            sign = s)
+        karlin_constr <- apply_karlin_cubic(a3, a2, a1, a0, z0_vars[[i]], z1_vars[[i]], sign = s)
         constraints <- c(constraints, karlin_constr)
       }
     }
@@ -155,9 +196,7 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
         s <- sign(convcons[i])
 
         # Karlin-Studden constraints for quadratic
-        karlin_constr <- apply_karlin_quadratic(a2, a1, a0,
-                                                z_conv_vars[[i]],
-                                                sign = s)
+        karlin_constr <- apply_karlin_quadratic(a2, a1, a0, z_conv_vars[[i]], sign = s)
         constraints <- c(constraints, karlin_constr)
       }
     }
@@ -181,10 +220,11 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
   problem <- Problem(objective, constraints)
 
   result <- NULL
-  solvers_to_try <- c(solver,"CLARABEL", "HIGHS","ECOS", "OSQP",  "SCS", "MOSEK")
+  solvers_to_try <- c(solver, "CLARABEL", "HIGHS", "ECOS", "OSQP", "SCS", "MOSEK")
 
   for (s in unique(solvers_to_try)) {
-    if (verbose) cat("Trying solver:", s, "\n")
+    if (verbose)
+      cat("Trying solver:", s, "\n")
 
     # Use new 'CVXR' syntax: psolve()
     result <- tryCatch({
@@ -198,12 +238,14 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
         alpha_value = value(alpha)
       )
     }, error = function(e) {
-      if (verbose) cat("Failed:", e$message, "\n")
+      if (verbose)
+        cat("Failed:", e$message, "\n")
       NULL
     })
 
     if (!is.null(result) && !is.null(result$alpha_value)) {
-      if (verbose) cat("Solver succeeded:", s, "\n")
+      if (verbose)
+        cat("Solver succeeded:", s, "\n")
       break
     }
   }
@@ -214,7 +256,7 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
   }
 
   alpha_val <- result$alpha_value + y_mean
-  result$y_mean<-y_mean
+  result$y_mean <- y_mean
   if (verbose) {
     cat("Status:", result$status, "\n")
     cat("Objective value:", result$value, "\n")
@@ -225,7 +267,7 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
     coeff = alpha_val,
     degree = degree,
     knot = t(knot),
-    result<-result
+    result <- result
   ))
 }
 
@@ -237,18 +279,26 @@ SplineQuarticQuant <- function(xtab, ytab, knot, tau,
 #' @inheritParams SplineQuarticQuant
 #' @return Same as SplineQuarticQuant
 #' @export
-SplineConstQuantRegBs4 <- function(xtab, ytab, knot, tau,
+SplineConstQuantRegBs4 <- function(xtab,
+                                   ytab,
+                                   knot,
+                                   tau,
                                    monot = 0,
                                    convcons = 0,
                                    der3cons = 0,
                                    solver = "CLARABEL",
                                    weight = NULL,
                                    verbose = FALSE) {
-  SplineQuarticQuant(xtab, ytab, knot, tau,
-                     monot = monot,
-                     convcons = convcons,
-                     der3cons = der3cons,
-                     solver = solver,
-                     weight = weight,
-                     verbose = verbose)
+  SplineQuarticQuant(
+    xtab,
+    ytab,
+    knot,
+    tau,
+    monot = monot,
+    convcons = convcons,
+    der3cons = der3cons,
+    solver = solver,
+    weight = weight,
+    verbose = verbose
+  )
 }

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Alexandre Abbes" />
+
+<meta name="date" content="2026-08-20" />
+
+<title>Theoretical Background</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Theoretical Background</h1>
+<h4 class="author">Alexandre Abbes</h4>
+<h4 class="date">2026-08-20</h4>
+
+
+
+<div id="introduction" class="section level2">
+<h2>Introduction</h2>
+<p>This vignette provides a short theoretical background for the methods
+implemented in the <code>BsplineQuantReg</code> package. We cover two
+main topics:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Quantile regression with shape constraints</strong> using
+the Karlin-Studden SOCP formulation</li>
+<li><strong>B-spline construction</strong> via De Boor’s recursion
+formula</li>
+</ol>
+<p>The theoretical framework combines: - Quantile regression (Koenker
+&amp; Bassett, 1978) - B-spline approximation (de Boor, 1978) -
+Shape-constrained estimation via non-negative polynomials (Karlin &amp;
+Studden, 1966)</p>
+</div>
+<div id="quantile-constrained-regression" class="section level2">
+<h2>1. Quantile Constrained Regression</h2>
+<div id="quantile-regression" class="section level3">
+<h3>1.1 Quantile Regression</h3>
+<p>Quantile regression aims to estimate the conditional quantile
+function <span class="math inline">\(Q_{Y|X}(\tau|x)\)</span> for a
+given quantile level <span class="math inline">\(\tau \in
+(0,1)\)</span>. The problem can be formulated as:</p>
+<p><span class="math display">\[\min_{f \in \mathcal{F}} \sum_{i=1}^{n}
+\rho_{\tau}(y_i - f(x_i))\]</span></p>
+<p>where <span class="math inline">\(\rho_{\tau}(u) = u(\tau -
+\mathbf{1}_{u &lt; 0})\)</span> is the check function (or pinball loss),
+and <span class="math inline">\(\mathcal{F}\)</span> is a class of
+functions (here, B-splines with shape constraints).</p>
+</div>
+<div id="shape-constraints" class="section level3">
+<h3>1.2 Shape Constraints</h3>
+<p>The function <span class="math inline">\(f(x)\)</span> is assumed to
+satisfy one or more shape constraints:</p>
+<table>
+<colgroup>
+<col width="29%" />
+<col width="45%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Constraint</th>
+<th>Mathematical Form</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Monotonicity</td>
+<td><span class="math inline">\(f&#39;(x) \geq 0\)</span> (or <span class="math inline">\(\leq 0\)</span>)</td>
+<td>Increasing (or decreasing)</td>
+</tr>
+<tr class="even">
+<td>Convexity</td>
+<td><span class="math inline">\(f&#39;&#39;(x) \geq 0\)</span> (or <span class="math inline">\(\leq 0\)</span>)</td>
+<td>Convex (or concave)</td>
+</tr>
+<tr class="odd">
+<td>Third Derivative</td>
+<td><span class="math inline">\(f&#39;&#39;&#39;(x) \geq 0\)</span> (or
+<span class="math inline">\(\leq 0\)</span>)</td>
+<td>Controlling curvature evolution</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="karlin-studden-characterization" class="section level3">
+<h3>1.3 Karlin-Studden Characterization</h3>
+<p>Karlin-Studden(1966) provide a characterization of non-negative
+polynomials on an interval. Papp and Elisadeth(2012) have translated
+this to an equivalent formulation with symetric matrices: for a
+polynomial <span class="math inline">\(p(u)\)</span> of degree <span class="math inline">\(n\)</span> on <span class="math inline">\([0,1]\)</span>:</p>
+<ul>
+<li><strong>Even degree (</strong><span class="math inline">\(n=2k\)</span>): <span class="math inline">\(p(u)
+\geq 0\)</span> iff there exist positive semidefinite matrices <span class="math inline">\(\mathbf{X}\)</span> and <span class="math inline">\(\mathbf{Y}\)</span> <span class="math inline">\((k+1)\times ((k+1)\)</span> satisfying linear
+constraints with the coefficients of <span class="math inline">\(p\)</span>.</li>
+<li><strong>Odd degree (</strong><span class="math inline">\(n=2k+1\)</span>): <span class="math inline">\(p(u)
+\geq 0\)</span> iff there exist positive semidefinite matrices <span class="math inline">\(\mathbf{X}\)</span> and <span class="math inline">\(\mathbf{Y}\)</span> <span class="math inline">\((k+1)\times ((k+1)\)</span> satisfying linear
+constraints with the coefficients of <span class="math inline">\(p\)</span>.</li>
+</ul>
+<p>For cubic splines (degree 3) (resp. For quartic splines (degree 4)) -
+Monotonicity: <span class="math inline">\(f&#39;(u) = a u^2 + b u + c
+\geq 0\)</span> on each interval (resp Monotonicity: <span class="math inline">\(f&#39;(u) = a u^3 + b u^2 + c u + d \geq
+0\)</span> on each interval , convexity <span class="math inline">\(f&#39;&#39;(u)=a&#39;u^2+b&#39; u +c&#39;\geq
+0\)</span>) - These are polynomial of degree <span class="math inline">\(2k\)</span> (resp <span class="math inline">\(2k+1\)</span>) with <span class="math inline">\(k=1\)</span>. The positivity is characterized by a
+<span class="math inline">\(2 \times 2\)</span> positive matrix : SOCP
+constraint.</p>
+<p>Other constraints (convexity) have linear or constant expression in
+terms of the coefficients of <span class="math inline">\(p\)</span>.</p>
+</div>
+<div id="socp-formulation-and-cvxr-implementation" class="section level3">
+<h3>1.4 SOCP formulation and CVXR implementation</h3>
+<p>The shape-constrained quantile regression problem can be written
+as:</p>
+<p><span class="math display">\[\min_{\boldsymbol{\alpha}, \mathbf{z}}
+\sum_{i=1}^{n} \rho_{\tau}(y_i - \mathbf{B}(x_i)^\top
+\boldsymbol{\alpha})\]</span></p>
+<p>subject to:</p>
+<p><span class="math display">\[\text{SOC constraints for monotonicity,
+convexity, etc.}\]</span></p>
+<p><span class="math display">\[\text{Linear constraints for third
+derivative, knots}\]</span></p>
+<p>This is a <strong>Second-Order Cone Program (SOCP)</strong> that can
+be solved efficiently using interior-point methods.</p>
+<p>The package uses <strong>CVXR</strong> to model the SOCP problem:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Variables</strong>: B-spline coefficients <span class="math inline">\(\boldsymbol{\alpha}\)</span> and auxiliary
+variables <span class="math inline">\(\mathbf{z}\)</span></li>
+<li><strong>Objective</strong>: Quantile loss function <span class="math inline">\(\sum \rho_{\tau}(y_i - \mathbf{B}(x_i)^\top
+\boldsymbol{\alpha})\)</span></li>
+<li><strong>Constraints</strong>:
+<ul>
+<li>Karlin-Studden SOC constraints for monotonicity and convexity</li>
+<li>Linear constraints for third derivative</li>
+<li>Knot constraints for convexity/concavity</li>
+</ul></li>
+</ol>
+<p>The DCP (Disciplined Convex Programming) framework in CVXR ensures
+the problem is convex and translates it into a form suitable for solvers
+like CLARABEL, OSQP, ECOS, or SCS.</p>
+</div>
+</div>
+<div id="b-spline-construction-with-de-boors-formula" class="section level2">
+<h2>2. B-spline Construction with De Boor’s Formula</h2>
+<div id="b-spline-definition" class="section level3">
+<h3>2.1 B-spline Definition</h3>
+<p>A B-spline of degree <span class="math inline">\(d\)</span> and knots
+$t_0 &lt;t_1 &lt; &lt; t_k $ is defined recursively using the de Boor
+recursion formula.</p>
+<p>The construction uses the extended knot sequence instead of <span class="math inline">\(t_i\)</span>, which is build with adding enough
+knots (<span class="math inline">\(d\)</span> for degree <span class="math inline">\(d\)</span>) at each end of the sequence. For a
+spline of degree <span class="math inline">\(d\)</span> with <span class="math inline">\(m\)</span> intervals, the extended knot sequence
+is:</p>
+<p><span class="math display">\[\mathbf{s} = \{ \underbrace{t_0, \ldots,
+t_0}_{d+1}, t_1, \ldots, t_{m-1}, \underbrace{t_m, \ldots, t_m}_{d+1}
+\}\]</span></p>
+<p>The extended knots ensure the B-spline basis functions are properly
+defined at the boundaries. This is why the Bspline_base() function has
+an entry with the extended knot sequence.</p>
+<p><strong>Order 0 (constant):</strong></p>
+<p><span class="math display">\[N_{i,0}(t) = \begin{cases} 1 &amp; t_i
+\leq t &lt; t_{i+1} \\ 0 &amp; \text{otherwise} \end{cases}\]</span></p>
+<p><strong>Higher order (degree</strong> <span class="math inline">\(d\)</span>):</p>
+<p><span class="math display">\[N_{i,d}(t) = \frac{t - t_i}{t_{i+d} -
+t_i} N_{i,d-1}(t) + \frac{t_{i+d+1} - t}{t_{i+d+1} - t_{i+1}}
+N_{i+1,d-1}(t)\]</span></p>
+<p>with the convention <span class="math inline">\(0/0 = 0\)</span>.</p>
+</div>
+<div id="de-boors-algorithm-for-coefficient-computation" class="section level3">
+<h3>2.3 De Boor’s Algorithm for Coefficient Computation</h3>
+<p>The package implements De Boor’s algorithm to compute the polynomial
+coefficients of each B-spline basis function on each interval. For a
+B-spline of degree <span class="math inline">\(d\)</span> with <span class="math inline">\(n\)</span> basis functions, the algorithm proceeds
+recursively:</p>
+<p><strong>Step 1</strong>: Start with constant B-splines (degree 0):
+<span class="math inline">\(N_{i,0}(t)\)</span> are piecewise
+constants.</p>
+<p><strong>Step 2</strong>: For degree <span class="math inline">\(k =
+1\)</span> to <span class="math inline">\(d\)</span>: - For each basis
+function <span class="math inline">\(j\)</span> and interval <span class="math inline">\(\nu\)</span>, compute the coefficients using the
+recurrence:</p>
+<p><span class="math display">\[N_{j,k}(t) = \omega_{j,k}(t)
+N_{j,k-1}(t) + (1 - \omega_{j+1,k}(t)) N_{j+1,k-1}(t)\]</span></p>
+<p>where <span class="math inline">\(\omega_{j,k}(t) = \frac{t -
+s_j}{s_{j+k} - s_j}\)</span></p>
+<p><strong>Step 3</strong>: Store the polynomial coefficients in the
+local basis <span class="math inline">\((t - s_\nu)^l\)</span> for each
+interval <span class="math inline">\(\nu\)</span>.</p>
+</div>
+<div id="implementation-details" class="section level3">
+<h3>2.4 Implementation Details</h3>
+<p>The package provides several functions for B-spline manipulation:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Bspline_base()</code></td>
+<td>Build the B-spline basis coefficients</td>
+</tr>
+<tr class="even">
+<td><code>Bspline_base_deriv()</code></td>
+<td>Compute derivative basis</td>
+</tr>
+<tr class="odd">
+<td><code>bs_direct()</code></td>
+<td>Evaluate the basis at points</td>
+</tr>
+<tr class="even">
+<td><code>spline_eval()</code></td>
+<td>Evaluate the full spline</td>
+</tr>
+<tr class="odd">
+<td><code>Bsplinetopp()</code></td>
+<td>Convert to piecewise polynomial form</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="advanced-knot-multiplicity-and-regularity" class="section level3">
+<h3>2.5 (Advanced) Knot Multiplicity and Regularity</h3>
+<p>The regularity of a B-spline at a knot depends on its multiplicity.
+For a knot with multiplicity <span class="math inline">\(m\)</span> and
+degree <span class="math inline">\(d\)</span>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Multiplicity <span class="math inline">\(m\)</span></th>
+<th>Regularity</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><span class="math inline">\(C^{d-1}\)</span></td>
+<td>Full smoothness</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><span class="math inline">\(C^{d-2}\)</span></td>
+<td>One derivative lost</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><span class="math inline">\(C^{d-3}\)</span></td>
+<td>Two derivatives lost</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(d\)</span></td>
+<td><span class="math inline">\(C^0\)</span></td>
+<td>Continuous only</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(d+1\)</span></td>
+<td>Discontinuous</td>
+<td>Function not continuous</td>
+</tr>
+</tbody>
+</table>
+<p>The package supports multiple knots, allowing the user to control the
+smoothness of the spline at specific points.</p>
+</div>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<ul>
+<li>de Boor, C. (1978). <em>A Practical Guide to Splines</em>.
+Springer-Verlag.</li>
+<li>Karlin, S., &amp; Studden, W. J. (1966). <em>Tchebycheff Systems:
+With Applications in Analysis and Statistics</em>. Interscience.</li>
+<li>Papp, D., &amp; Alizadeh, F. (2014). Shape-Constrained Estimation
+Using Nonnegative Splines. <em>Journal of Computational and Graphical
+Statistics</em>, <em>23</em>(1), 211–231. <a href="https://doi.org/10.1080/10618600.2012.707343" class="uri">https://doi.org/10.1080/10618600.2012.707343</a></li>
+<li>Koenker, R., &amp; Bassett, G. (1978). Regression Quantiles.
+<em>Econometrica</em>, 46(1), 33-50.</li>
+<li>Abbes, A. (2026). Quantile Regression with Cubic Polynomial Splines
+under Shape Constraints with Applications. Zenodo. <a href="doi:10.5281/zenodo.17427913" class="uri">doi:10.5281/zenodo.17427913</a></li>
+</ul>
+</div>
+<div id="further-reading" class="section level2">
+<h2>Further Reading</h2>
+<p>For more details on the implementation and examples, see the other
+vignettes:</p>
+<ul>
+<li><code>vignette(&quot;introduction&quot;, package = &quot;BsplineQuantReg&quot;)</code></li>
+<li><code>vignette(&quot;shape-constraints&quot;, package = &quot;BsplineQuantReg&quot;)</code></li>
+<li><code>vignette(&quot;basis-manipulation&quot;, package = &quot;BsplineQuantReg&quot;)</code>
+```</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

@@ -2,19 +2,22 @@
 % Please edit documentation in R/cubic-regression.R
 \name{SplineCubicQuant}
 \alias{SplineCubicQuant}
-\title{Constrained quantile regression with cubic splines}
+\title{Constrained quantile regression with cubic splines
+Performs quantile regression using cubic B-splines, with optional
+monotonicity constraints (via Karlin-Studden) and convexity constraints.}
 \usage{
 SplineCubicQuant(
   xtab,
   ytab,
-  knot,
-  tau,
+  knot = NULL,
+  tau = 0.5,
   monot = 0,
   convcons = 0,
   der3cons = 0,
   solver = "CLARABEL",
   weight = NULL,
-  verbose = FALSE
+  verbose = FALSE,
+  type_reg = "quantile"
 )
 }
 \arguments{
@@ -40,6 +43,8 @@ SplineCubicQuant(
 \item{weight}{Observation weights (default = 1 for all)}
 
 \item{verbose}{boolean FALSE (default) or TRUE.}
+
+\item{type_reg}{'quantile' or 'mean_square' type of regression}
 }
 \value{
 A list containing:
@@ -49,6 +54,7 @@ A list containing:
   \item{int_knot}{knot vector}
 }
 \description{
+Constrained quantile regression with cubic splines
 Performs quantile regression using cubic B-splines, with optional
 monotonicity constraints (via Karlin-Studden) and convexity constraints.
 }
@@ -56,7 +62,7 @@ monotonicity constraints (via Karlin-Studden) and convexity constraints.
 #optional set.seed(42)
 x <- seq(0, 1, length=100)
 y <- 2*x + sin(6*pi*x)/2 + rnorm(100, 0, 0.05)
-knot <- quantile(x, probs=seq(0,1,length.out=10))
+knot <- as.numeric(quantile(x, probs=seq(0,1,length.out=10)))
 
 # Median quantile regression without constraints
 fit <- SplineConstQuantRegBs3(x, y, knot, tau=0.5)

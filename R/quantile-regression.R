@@ -26,10 +26,10 @@
 #'  'y=Bspline(x)' or 'y=Bspline(x,Bvalues)' for evaluation at x
 #' @param weight Observation weights (default = 1 for all)
 #' @param verbose logical; if TRUE, print progress messages
+#' @param type_reg 'quantile' or 'mean_square' type of regression
 #' @return A list containing coefficients, degree, and knots
 #' @examples
 #' # Generate data
-#' set.seed(42)
 #' x <- seq(0, 1, length.out = 100)
 #' y <- 2*x + sin(6*pi*x)/2 + rnorm(100, 0, 0.05)
 #' knot <- quantile(x, probs = seq(0, 1, length.out = 10))
@@ -59,7 +59,10 @@
 #' \code{\link{SplineLinearQuant}}, \code{\link{SplineQuadraticQuant}},
 #' \code{\link{SplineCubicQuant}}, \code{\link{SplineQuarticQuant}}
 #' @export
-quantile_spline <- function(xtab, ytab, knot, tau=0.5,
+quantile_spline <- function(xtab,
+                            ytab,
+                            knot=NULL,
+                            tau = 0.5,
                             degree = 3,
                             monot = 0,
                             convcons = 0,
@@ -67,51 +70,74 @@ quantile_spline <- function(xtab, ytab, knot, tau=0.5,
                             solver = "CLARABEL",
                             weight = NULL,
                             verbose = FALSE,
-                            callable = TRUE) {
+                            callable = TRUE,
+                            type_reg='quantile') {
+  if (is.null(knot)){knot=c(min(xtab),max(xtab))}
 
-  # Validate degree
+    # Validate degree
   if (degree < 1 || degree > 4) {
     stop("degree must be between 1 and 4. Received: ", degree)
   }
 
   # Dispatch to the appropriate function based on degree
   if (degree == 1) {
-    fit <- SplineLinearQuant(xtab, ytab, knot, tau=tau,
-                                monot = monot,
-                                solver = solver,
-                                weight = weight,
-                                verbose = verbose)
+    fit <- SplineLinearQuant(
+      xtab,
+      ytab,
+      knot,
+      tau = tau,
+      monot = monot,
+      solver = solver,
+      weight = weight,
+      verbose = verbose,
+      type_reg=type_reg
+    )
   } else if (degree == 2) {
-    fit <- SplineQuadraticQuant(xtab, ytab, knot, tau=tau,
-                                   monot = monot,
-                                   convcons = convcons,
-                                   solver = solver,
-                                   weight = weight,
-                                   verbose = verbose)
+    fit <- SplineQuadraticQuant(
+      xtab,
+      ytab,
+      knot,
+      tau = tau,
+      monot = monot,
+      convcons = convcons,
+      solver = solver,
+      weight = weight,
+      verbose = verbose,
+      type_reg=type_reg
+    )
   } else if (degree == 3) {
-    fit <- SplineCubicQuant(xtab, ytab, knot, tau=tau,
-                               monot = monot,
-                               convcons = convcons,
-                               der3cons = der3cons,
-                               solver = solver,
-                               weight = weight,
-                               verbose = verbose)
+    fit <- SplineCubicQuant(
+      xtab,
+      ytab,
+      knot,
+      tau = tau,
+      monot = monot,
+      convcons = convcons,
+      der3cons = der3cons,
+      solver = solver,
+      weight = weight,
+      verbose = verbose,
+      type_reg=type_reg
+    )
   } else if (degree == 4) {
-    fit <- SplineQuarticQuant(xtab, ytab, knot, tau=tau,
-                                 monot = monot,
-                                 convcons = convcons,
-                                 der3cons = der3cons,
-                                 solver = solver,
-                                 weight = weight,
-                                 verbose = verbose)
+    fit <- SplineQuarticQuant(
+      xtab,
+      ytab,
+      knot,
+      tau = tau,
+      monot = monot,
+      convcons = convcons,
+      der3cons = der3cons,
+      solver = solver,
+      weight = weight,
+      verbose = verbose,
+      type_reg=type_reg
+    )
   }
 
   # Return callable object if requested
 
-    result=make_spline(fit,callable=callable)
+  result = make_spline(fit, callable = callable)
 
   return(result)
 }
-
-
-

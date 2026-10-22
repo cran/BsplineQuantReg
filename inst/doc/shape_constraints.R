@@ -4,15 +4,14 @@ library(BsplineQuantReg)
 
 ## ----demos--------------------------------------------------------------------
 # Example of available demos
-dev.new()
-demo(package = "BsplineQuantReg",temperature2)
-
+#dev.new()
 # Run specific demos:
-# demo("monotonicity")      - Increasing/decreasing constraints
-# demo("convexity")         - Convexity/concavity constraints  
-# demo("der3")              - Third derivative constraints
-# demo("comprehensive")     - All constraint types
-# demo("temperature")       - Real-world example with temperature data
+# demo(package = "BsplineQuantReg","monotonicity")      #- Increasing/decreasing constraints
+# demo(package = "BsplineQuantReg","convexity")         #- Convexity/concavity constraints  
+# demo(package = "BsplineQuantReg","der3")              #- Third derivative constraints
+# demo(package = "BsplineQuantReg","comprehensive")     #- All constraint types
+# demo(package = "BsplineQuantReg","temperature") #and
+#demo(package = "BsplineQuantReg",temperature2) #- Real-world example with temperature data
 
 ## ----monotonicity-------------------------------------------------------------
 # Generate data
@@ -91,15 +90,16 @@ lines(x_eval, spline_eval(fit_both, x_eval), col = "blue", lwd = 2)
 
 ## ----multiple-knots-----------------------------------------------------------
 # Create knots with multiplicity at a point
-sn_mult <- c(0, 0, 0, 0, 0.3, 0.5, 0.5,0.5,0.5, 0.7, 1, 1, 1, 1)
-basis_mult <- Bspline_base(sn_mult, degree = 3)
-knots_mult <- basis_mult$knot
+sn_mult <- c(0, 0, 0, 0, 0.3, 0.4,0.4,0.4, 0.5,0.5,0.5, 0.7, 1, 1, 1, 1)
+#basis_mult <- Bspline_base(sn_mult, degree = 3)
+knots_mult <- c(0, 0.3, 0.3,0.3,0.3,0.4, 0.5,0.7,0.7,0.7,0.7, 1)
 
 # Fit with constraints
 fit_mult <- quantile_spline(x, y, knots_mult, tau = 0.5, monot = 1)
 plot(x, y, pch = 16, cex = 0.5, col = "gray", 
      main = "Constraints with Multiple knots")
 lines(x_eval, spline_eval(fit_mult, x_eval), col = "blue", lwd = 2)
+
 
 ## ----visualize-constraints----------------------------------------------------
 par(mfrow = c(2, 2))
@@ -121,7 +121,4 @@ plot(x, y, pch = 16, cex = 0.4, col = "gray", main = "Mixed")
 lines(x_eval, spline_eval(fit_both, x_eval), col = "blue", lwd = 2)
 
 par(mfrow = c(1, 1))
-
-## -----------------------------------------------------------------------------
-demo(package = "BsplineQuantReg")
 

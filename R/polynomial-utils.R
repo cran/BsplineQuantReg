@@ -210,90 +210,63 @@ polyderiv <- function(p, der = 1) {
 #' @param x_values Vector of evaluation points
 #' @return Function values at the requested points
 #' @export
-#' @keywords internal
-
 evalpp <- function(p, x_values) {
-  #this evaluates a polynomial p under the pp form,
-  #p if given with its knot and the local coefficients
-  #This funciton is independent from the order convention
-  #for polynomials
-  #The x_values out of the knot give 0 in the corresponding yvalues
-  if (inherits(p,'callable_pp')){p<-get_parameters(p)}
-  tn = p$knot
-  coeff = p$coeff
-  kn = length(tn) - 1 #number of intervals
-  n_values = length(x_values)
-  degree<-p$degree
-  pval <- c()
-  xvalues<-as.vector(x_values)
+  if (inherits(p, 'callable_pp')) {
+    p <- get_parameters(p)
+  }
+
+  tn <- p$knot
+  coeff <- as.matrix(p$coeff)
+  kn <- nrow(coeff)  # Nombre d'intervalles = nombre de lignes de coeff
+
+  # Si un seul intervalle
   if (kn == 1) {
-    #Only one piece
-    pval <- poly_eval(coeff, x_values - tn[1])
-  } else if (kn>1)
-  {
-    if (x_values[1] < tn[1]) {
-      message("Some x values smaler than first knot, extrapolating")
-      #values before the first knot
-      pre_k = x_values[(x_values < tn[1])]
-      h = pre_k - tn[1]
-      if (degree>0){
-        poly_loc <- coeff[1, ] # extrapolate using the first piece
-        pval <- poly_eval(poly_loc, h)
-      } else if (degree==0){
-        pval=rep(coeff[1],length(h))
-      }}
+    return(poly_eval(coeff[1, ], x_values - tn[1]))
+  }
 
-    for (i in 1:(kn))
-    {
-      xval = x_values[(x_values >= tn[i]) & (x_values < tn[i + 1])]
-      if (degree>0)
-      {poly_loc <- coeff[i, ]} else{
-        poly_loc <- coeff[i]
-      }
+  n_values <- length(x_values)
+  pval <- numeric(n_values)
 
-      # reverse our convention to match polyval convention
-      #pval<-c(pval,polyval(p=rev(poly_loc),xval) )
-      h = xval - tn[i]
-      #shit to fit the local basis
-      yval <- poly_eval(poly_loc, h)
-      pval <- c(pval, yval)
+  for (idx in 1:n_values) {
+    x <- x_values[idx]
+
+    # Gestion des cas extrêmes
+    if (x < tn[1]) {
+      # Extrapolation avec le premier intervalle
+      i <- 1
+      h <- x - tn[i]
+    } else if (x >= tn[kn + 1]) {
+      # Extrapolation avec le dernier intervalle
+      i <- kn
+      h <- x - tn[i]
+    } else {
+      # Trouver l'intervalle
+      i <- findInterval(x, tn, rightmost.closed = TRUE)
+      # findInterval retourne 0 si x < tn[1]
+      if (i == 0) i <- 1
+      if (i > kn) i <- kn
+      h <- x - tn[i]
     }
 
-
-    xval = x_values[x_values == tn[kn + 1]]
-    if (length(xval) > 0) {
-      h = tn[kn + 1] - tn[kn] # if the last knot is in x_values
-      yval<-poly_eval(poly_loc, h)
-      pval = c(pval,yval )
-
-    }
-    if (x_values[n_values] > tn[kn + 1]) {
-      message("Some x values greater than last knot, extrapolating")
-      # values after the last knot
-      post_k = x_values[(x_values > tn[kn + 1])]
-      h = post_k - tn[kn]
-      if(degree>0){
-        poly_loc <- coeff[kn, ] # extrapolate using the last piece
-        yval<- poly_eval(poly_loc, h)
-        pval <- c(pval, yval)
-      }
-      else if (degree==0){
-
-        pval<-c(pval,rep(coeff[kn],length(h) ))}
+    # Vérifier que i est valide
+    if (i < 1 || i > kn) {
+      warning(sprintf("Intervalle %d invalide pour x = %f", i, x))
+      pval[idx] <- NA
+    } else {
+      pval[idx] <- poly_eval(coeff[i, ], h)
     }
   }
 
   return(pval)
 }
 
-
 #' Build a piecewise polynomial (PP) form
 #'
 #' Creates a PP structure from polynomial coefficients and knots.
 #' If callable = TRUE, returns a function that evaluates the PP.
 #'
-#' @param coeff coefficients matrix or pp polynomial. Coefficient matrix (kn x (degree+1))
-#' @param tn a Knot vector of length kn+1. Needed if coefficient is not pp
+#' @param coeff matrix (coefficents) or pp polynomial. Coefficient matrix (kn x (degree+1))
+#' @param tn  vector (knots) of length kn+1. Needed if coefficient is not pp
 #' @param callable Boolean; if TRUE, returns a callable function
 #' @param verbose Boolean
 #' @return A PP object or a callable function
@@ -302,72 +275,69 @@ makpp <- function(coeff,
                   tn=NULL,
                   callable = FALSE,
                   verbose = FALSE) {
+
   if ( inherits(coeff,'callable_pp')){
-     if (callable) {
+    if (callable) {
       if(verbose){
         cat("Already a 'callable_pp'")}
 
-        return(coeff) }
-    else{ pp<-get_parameters(coeff)
-    coeff<-pp$coeff
-    tn<-pp$knot
-    if (verbose)
-    cat("transform 'non_callable_pp' to 'callable_pp'\n")}}
+      return(coeff) }
+     else{ pp<-get_parameters(coeff)
+      coeff<-pp$coeff
+      tn<-pp$knot
+     if (verbose)
+      cat("transform 'non_callable_pp' to 'callable_pp'\n")}}
+   else if ( inherits(coeff,'non_callable_pp')){
+    { if (!callable) {
+      if(verbose)
+        cat("Already a 'non_callable_pp'\n ")
 
-    if ( inherits(coeff,'non_callable_pp')){
-      { if (!callable) {
-        if(verbose)
-          cat("Already a 'non_callable_pp'\n ")
+      return(coeff) }
+      else{ pp<-coeff
+      coeff<-pp$coeff
+      tn<-pp$knot
+      if (verbose)
+        cat("transform 'non_callable_pp' to 'callable_pp'\n")
+      }}
+   }
+   else{ #case coeff is given as a matrix
+    coeff<-as.matrix(coeff)
+    tn<-as.vector(tn)
+    kn<-length(tn)-1 # number of intervals
 
-        return(coeff) }
-        else{ pp<-coeff
-        coeff<-pp$coeff
-        tn<-pp$knot
-        if (verbose)
-          cat("transform 'non_callable_pp' to 'callable_pp'\n")
-        }}
+    if (kn!=dim(coeff)[2]){
+       coeff<-t(coeff)
+       if (verbose) message('Only transposed coefficients matrix matches knots. Transposing')
+     }
+    if (kn!=dim(coeff)[2]){
+      stop("Dimension of coefficients and number of knots do not match")
     }
-#  coeff<-as.array(coeff)
+    degree<-dim(coeff)[1]-1
 
 
-  if (length(tn) == 2) {
-    kn <-1 #only one intervals
-    degree<-length(coeff)-1 # only one polynopial
-  } else if (!is.null(dim(coeff))) {
-    kn <- dim(coeff)[1]
-    degree <- dim(coeff)[2] - 1
-  } else if (any(dim(coeff)==1) || is.null(dim(coeff))){
-    degree = 0
-    kn <- length(coeff)
-  }
-
-  if (length(tn) != (kn + 1)) {
-    stop("length of coefficients and number of knots do not match")
-  }
-
-  # Creer l'objet PP
-  pp_obj <- list(coeff = coeff,
+    # Creer l'objet PP
+    pp_obj <- list(coeff = t(coeff),
                  knot = tn,
                  degree = degree)
-  class(pp_obj) <- "non_callable_pp"
+    class(pp_obj) <- "non_callable_pp"
 
-  if (callable) {
-    # Retourner une fonction callable
-    eval_func <- function(x_values) {
-      evalpp(pp_obj, x_values)
+    if (callable) {
+      # Retourner une fonction callable
+        eval_func <- function(x_values) {
+          evalpp(pp_obj, x_values)
+        }
+
+      # Ajouter les parametres comme attributs
+      attr(eval_func, "coeff") <- t(coeff)
+      attr(eval_func, "knot") <- tn
+      attr(eval_func, "degree") <- degree
+      attr(eval_func, "pp_obj") <- pp_obj
+
+      class(eval_func) <- c("callable_pp", "function")
+      return(eval_func)
     }
-
-    # Ajouter les parametres comme attributs
-    attr(eval_func, "coeff") <- coeff
-    attr(eval_func, "knot") <- tn
-    attr(eval_func, "degree") <- degree
-    attr(eval_func, "pp_obj") <- pp_obj
-
-    class(eval_func) <- c("callable_pp", "function")
-    return(eval_func)
-  }
-
-  return(pp_obj)
+    else  return(pp_obj)
+   }
 }
 
 
@@ -557,10 +527,9 @@ print.callable_pp <- function(x, ...) {
     n_intervals
     else
       "unknown", "\n")
-  cat("  Knots:", if (!is.null(knot))
-    length(knot)
-    else
-      "unknown", "\n")
+  cat("  Knots (", length(knot),") :",paste(knot,collapse=', '),"\n")
+
+
   if (!is.null(dim(coeff))) {
     cat(" coefficients dimension:",
         dim(coeff)[1],
@@ -568,20 +537,19 @@ print.callable_pp <- function(x, ...) {
         dim(coeff)[2],
         "\n")
     # Afficher les coefficients (troncated if too numerous)
-    if (n_intervals <= 5 && dim(coeff)[2] <= 4) {
+    if (n_intervals <= 5) {
       cat("\n  $coeff:\n")
       for (i in 1:n_intervals) {
         cat("    Intervals", i, ":", paste(round(coeff[i, ], 4), collapse = ", "), "\n")
       }
-    } else {
+    } else if (n_intervals > 1){
       cat("\n  First interval coefficients:",
           paste(round(coeff[1, ], 4), collapse = ", "),
           "\n")
-      if (n_intervals > 1) {
+
         cat("  Last interval coefficients: ",
             paste(round(coeff[n_intervals, ], 4), collapse = ", "),
             "\n")
-      }
     }
   } else {
     cat(" Only one interval. ",
@@ -590,6 +558,8 @@ print.callable_pp <- function(x, ...) {
   cat(" Usage: pp(x_values) or evalpp(pp, x_values)\n")
   invisible(x)
 }
+
+
 
 #' Print method for non_callable_pp objects
 #'

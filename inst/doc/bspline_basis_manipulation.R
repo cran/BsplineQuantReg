@@ -29,7 +29,7 @@ cat("Effective knots:", basis_example$knot, "\n")
 
 ## ----view-basis-2-------------------------------------------------------------
 # Visualize the basis
-view_basis(basis)
+view_basis(basis_example)
 
 ## ----view-degrees-------------------------------------------------------------
 # piecewise constant (degree 0)

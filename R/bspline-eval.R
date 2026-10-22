@@ -1,4 +1,4 @@
-# bs_direct, spline_eval, view_spline
+# bs_direct, spline_eval, view_spline, Bsplinetopp, view_basis
 
 
 #' Evaluate a B-spline
@@ -100,6 +100,10 @@ spline_eval <- function(Bspline,
   return(yvalues)
 }
 
+
+
+
+
 #' Direct evaluation of a B-spline basis
 #'
 #' Computes the values of all B-spline basis functions at given points.
@@ -143,45 +147,18 @@ bs_direct <- function(Basis,
       )
     )
   }
+  bb=array(0,dim=c(nsplines,nsplines-d-diff,d+1))
 
-  if (d > 0) {
     yvalues = array(data = 0, c(nsplines, n_values))
-    bb = base[, (d + 1 + diff):(nsplines), ] #only keep the effective pieces
-    for (j in 1:nsplines)
+    bb[,,] = base[, (d + 1 + diff):(nsplines), ] #only keep the effective pieces
+    for (j in 1:nsplines){
       #go through splines of the base
-    {
-      if (kn == 1) {
-        # In case of a single piece
-        if (verbose) {
-          print("only one piece")
-        }
-        p = makpp(bb[j, ], tn = knot)
-        if (verbose) {
-          print("function number", j, "is", p)
-        }
-
+        coeff<-t((bb[j,,]))
+        p = makpp(coeff, tn = knot)
         yvalues[j, ] <- evalpp(p, x_values)
-      }
-      else {
+     }
 
-        p = makpp(bb[j, , ], tn = knot)
 
-        yvalues[j, ] <- evalpp(p, x_values)
-      }
-    }
-  }
-  if (d == 0) {
-    yvalues = array(data = 0, c(nsplines, n_values))
-
-    bb = base[, (1 + diff):nsplines, 1]
-    for (j in 1:nsplines)
-    {
-      print(j)
-      p = makpp(bb[j, ], tn = knot)
-
-      yvalues[j, ] <- evalpp(p, x_values)
-    }
-  }
 
   return(yvalues)
 }
@@ -226,7 +203,6 @@ bs_direct <- function(Basis,
 #'
 #' @seealso \code{\link{makpp}}, \code{\link{evalpp}}, \code{\link{Bspline_base}}
 #' @export
-
 Bsplinetopp <- function(Bspline,
                         Bsbasis = NULL,
                         callable = FALSE,

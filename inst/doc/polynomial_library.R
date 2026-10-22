@@ -105,6 +105,86 @@ print(pp_call)
 # Can be used in plots
 plot(pp_call, xlim = c(0, 2))
 
+## ----get_parameters-----------------------------------------------------------
+### For callable PP objects, use get_parameters()
+params <- get_parameters(pp_call)
+print(params$degree)
+print(params$knot)
+print(params$coeff)
+
+### For non-callable PP, access directly
+pp=makpp(pp,callable=FALSE,verbose=TRUE)
+pp$degree
+pp$knot
+pp$coeff
+
+## ----extract_interval---------------------------------------------------------
+### Get polynomial for interval i
+pp=makpp(pp,callable=FALSE)
+interval_poly <- pp$coeff[1, ]  ### First interval
+print(interval_poly)
+
+### Evaluate on a subinterval
+x_sub <- seq(0, 1, length.out = 20)
+y_sub <- poly_eval(interval_poly, x_sub)
+
+## ----combine_pp---------------------------------------------------------------
+# Create two PP objects and combine them
+# This is useful for constructing complex piecewise functions
+coeff1 <- matrix(c(1, 0), nrow = 1)
+coeff2 <- matrix(c(0, 1), nrow = 1)
+
+pp1 <- makpp(coeff1, c(0, 1))
+pp2 <- makpp(coeff2, c(1, 2))
+
+### Combine coefficients and knots
+combined_coeff <- rbind(coeff1, coeff2)
+combined_knots <- c(0, 1, 2)
+pp_combined <- makpp(combined_coeff, combined_knots)
+
+### Evaluate combined function
+x <- seq(0, 2, length.out = 100)
+y_combined <- evalpp(pp_combined, x)
+plot(x, y_combined, type = "l")
+abline(v = c(0, 1, 2), col = "red", lty = 2)
+
+## ----visualize_pp-------------------------------------------------------------
+### Create a PP with multiple pieces
+knots <- seq(0, 1, length.out = 5)
+degree <- 2
+n_pieces <- length(knots) - 1
+
+### Generate random coefficients
+coeff <- matrix(rnorm(n_pieces * (degree + 1)), nrow = n_pieces)
+
+pp <- makpp(coeff, knots, callable = TRUE)
+
+### Evaluate and plot
+x <- seq(0, 1, length.out = 200)
+y <- pp(x)
+
+plot(x, y, type = "l", lwd = 2,
+     main = "Random Piecewise Quadratic")
+abline(v = knots, col = "red", lty = 2)
+grid()
+
+## ----pp_vs_bspline------------------------------------------------------------
+### Create a B-spline and convert to PP form
+sn <- c(0, 0, 0, 0, 0.25, 0.5, 0.75, 1, 1, 1, 1)
+basis <- Bspline_base(sn, degree = 3)
+basis$coeff <- runif(basis$n_splines)
+
+### Convert to PP
+pp_from_bspline <- Bsplinetopp(basis)
+
+### Both represent the same function
+x <- seq(0, 1, length.out = 100)
+y_bspline <- spline_eval(basis, x)
+y_pp <- evalpp(pp_from_bspline, x)
+
+### They should match
+max(abs(y_bspline - y_pp))
+
 ## -----------------------------------------------------------------------------
 # P(x) = 3x^3 - 2x^2 + x - 5
 p <- c(3, -2, 1, -5)
@@ -141,17 +221,6 @@ show_poly(p, digits = 2)
 
 show_poly(p, digits = 4)
 # "0.3333*x^2 - 0.2857*x + 0.2"
-
-## ----negative-----------------------------------------------------------------
-# All coefficients negative
-p <- c(-3, -2, -1)  # -3x^2 - 2x - 1
-show_poly(p)
-# "-3*x^2 - 2*x - 1"
-
-# Mixed coefficients
-p <- c(3, -2, 1, -5)  # 3x^3 - 2x^2 + x - 5
-show_poly(p)
-# "3*x^3 - 2*x^2 + 1*x - 5"
 
 ## ----bspline_example----------------------------------------------------------
 # Create a B-spline and display its polynomial form
@@ -198,8 +267,10 @@ show_pp(pp, local = TRUE)
 sn <- c(0, 0, 0, 0, 0.3, 0.6, 1, 1, 1, 1)
 basis <- Bspline_base(sn, degree = 3)
 basis$coeff <- c(1, -0.5, 2, 0.5, -1, 0.75)
+basis<-make_spline(basis)
 
 show_pp(basis, local = TRUE, verbose = TRUE)
+
 # PP Information:
 # Degree: 3
 # Knots: 0, 0.3, 0.6, 1
@@ -208,84 +279,4 @@ show_pp(basis, local = TRUE, verbose = TRUE)
 # [0.000, 0.300] 1(x-0)^3 + 2.5(x-0)^2 + 1.5(x-0) + 1
 # [0.300, 0.600] -4.63(x-0.3)^3 + ... 
 # [0.600, 1.000] ...
-
-## ----get_parameters-----------------------------------------------------------
-# For callable PP objects, use get_parameters()
-params <- get_parameters(pp_call)
-print(params$degree)
-print(params$knot)
-print(params$coeff)
-
-# For non-callable PP, access directly
-pp=makpp(pp,callable=FALSE,verbose=TRUE)
-pp$degree
-pp$knot
-pp$coeff
-
-## ----extract_interval---------------------------------------------------------
-# Get polynomial for interval i
-pp=makpp(pp,callable=FALSE)
-interval_poly <- pp$coeff[1, ]  # First interval
-print(interval_poly)
-
-# Evaluate on a subinterval
-x_sub <- seq(0, 1, length.out = 20)
-y_sub <- poly_eval(interval_poly, x_sub)
-
-## ----combine_pp---------------------------------------------------------------
-# Create two PP objects and combine them
-# This is useful for constructing complex piecewise functions
-coeff1 <- matrix(c(1, 0), nrow = 1)
-coeff2 <- matrix(c(0, 1), nrow = 1)
-
-pp1 <- makpp(coeff1, c(0, 1))
-pp2 <- makpp(coeff2, c(1, 2))
-
-# Combine coefficients and knots
-combined_coeff <- rbind(coeff1, coeff2)
-combined_knots <- c(0, 1, 2)
-pp_combined <- makpp(combined_coeff, combined_knots)
-
-# Evaluate combined function
-x <- seq(0, 2, length.out = 100)
-y_combined <- evalpp(pp_combined, x)
-plot(x, y_combined, type = "l")
-abline(v = c(0, 1, 2), col = "red", lty = 2)
-
-## ----visualize_pp-------------------------------------------------------------
-# Create a PP with multiple pieces
-knots <- seq(0, 1, length.out = 5)
-degree <- 2
-n_pieces <- length(knots) - 1
-
-# Generate random coefficients
-coeff <- matrix(rnorm(n_pieces * (degree + 1)), nrow = n_pieces)
-
-pp <- makpp(coeff, knots, callable = TRUE)
-
-# Evaluate and plot
-x <- seq(0, 1, length.out = 200)
-y <- pp(x)
-
-plot(x, y, type = "l", lwd = 2,
-     main = "Random Piecewise Quadratic")
-abline(v = knots, col = "red", lty = 2)
-grid()
-
-## ----pp_vs_bspline------------------------------------------------------------
-# Create a B-spline and convert to PP form
-sn <- c(0, 0, 0, 0, 0.25, 0.5, 0.75, 1, 1, 1, 1)
-basis <- Bspline_base(sn, degree = 3)
-basis$coeff <- runif(basis$n_splines)
-
-# Convert to PP
-pp_from_bspline <- Bsplinetopp(basis)
-
-# Both represent the same function
-x <- seq(0, 1, length.out = 100)
-y_bspline <- spline_eval(basis, x)
-y_pp <- evalpp(pp_from_bspline, x)
-
-# They should match
-max(abs(y_bspline - y_pp))
 
